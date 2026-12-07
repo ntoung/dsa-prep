@@ -9,10 +9,17 @@ import {
   type RefObject,
   type WheelEvent,
 } from 'react'
-import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, History, NotebookPen } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, History, MessageSquarePlus, NotebookPen, Plus } from 'lucide-react'
 import type { Language, Problem, RevealStage } from '../types'
+import type { UserSolution } from '../hooks/useUserSolutions'
+import type { useSolutionAnnotations } from '../hooks/useSolutionAnnotations'
 import { getSolution } from '../lib/getSolution'
+import { buildSolutionOptions, getAnnotationSolutionKey, getInitialSolutionId, type SolutionOption } from '../lib/solutionOptions'
 import { UndoButton } from './UndoButton'
+import { SolutionTabs } from './SolutionTabs'
+import { AnnotatedSolutionCode } from './AnnotatedSolutionCode'
+import type { AnnotationEditorTarget } from './AnnotationEditorHost'
+import { CardActionsMenu, type CardAction } from './CardActionsMenu'
 
 // Compact enough to sit inside the review-count badge alongside the count -
 // an absolute date (not relative/"2d ago") since that needs no recomputation
@@ -30,6 +37,12 @@ interface ProblemCardProps {
   isTop: boolean
   stackDepth: number
   onFlipChange?: (flipped: boolean) => void
+  // Lets SwipeReview hide the Exclude/Revisit/Mark-reviewed row while
+  // annotating, the same way it already hides that row while flipped -
+  // annotate mode disables this card's own drag/tap gesture, but those
+  // buttons act via the imperative fling() handle instead, so they need
+  // their own signal to stay out of the way too.
+  onAnnotateModeChange?: (active: boolean) => void
   canUndo?: boolean
   onUndo?: () => void
   // When true, the card starts on the explanation face instead of the
@@ -42,7 +55,20 @@ interface ProblemCardProps {
   hasNote?: boolean
   reviewCount: number
   lastReviewedAt: string | null
+  // Jumps to that pattern's Learn topic - same handler App.tsx already wires
+  // up for the Stats tab's Focus areas pills, reused here so both entry
+  // points land on the identical overlay.
+  onOpenTopic?: (category: string) => void
   language: Language
+  userSolutions: UserSolution[]
+  onAddSolution?: () => void
+  onEditSolution?: (option: SolutionOption) => void
+  solutionAnnotations: ReturnType<typeof useSolutionAnnotations>
+  // Reports which line an annotate-mode tap targeted - undefined (not just
+  // omitted at the call site) on any non-top card, same convention as
+  // onOpenNotes/onAddSolution above, since only the top card's gesture is
+  // ever live enough to reach a line tap in the first place.
+  onOpenAnnotationLine?: (target: AnnotationEditorTarget) => void
 }
 
 const SWIPE_THRESHOLD = 100
@@ -65,12 +91,24 @@ const FLING_START_OFFSET = 150
 const AXIS_LOCK_SLOP = 6
 const SPRING_BACK = { type: 'spring', stiffness: 300, damping: 30 } as const
 
+type ExitDirection = 'left' | 'right' | 'up' | 'down'
+
+function cardExit(direction: ExitDirection | null) {
+  let x = 0
+  let y = 0
+  if (direction === 'left') x = -FLING_DISTANCE
+  else if (direction === 'right') x = FLING_DISTANCE
+  else if (direction === 'up') y = -FLING_DISTANCE
+  else if (direction === 'down') y = FLING_DISTANCE
+  return { x, y, opacity: 0, transition: { duration: 0.25 } }
+}
+
 // Lets a parent (the icon-button row in SwipeReview, which acts on whichever
 // card is currently on top) trigger the same exit motion a drag would, or
 // flip the card the same way tapping it does (used by the "flip" keyboard
 // shortcut, which has no drag position to act on).
 export interface ProblemCardHandle {
-  fling: (direction: 'left' | 'right' | 'up' | 'down') => void
+  fling: (direction: ExitDirection) => void
   toggleFlip: () => void
   // 'next' no-ops (rather than falling through to flipping the card, like
   // the chevron button does) when this card has no reveal stages - safe to
@@ -91,6 +129,7 @@ export const ProblemCard = forwardRef<ProblemCardHandle, ProblemCardProps>(funct
     isTop,
     stackDepth,
     onFlipChange,
+    onAnnotateModeChange,
     canUndo,
     onUndo,
     startFlipped = false,
@@ -99,31 +138,77 @@ export const ProblemCard = forwardRef<ProblemCardHandle, ProblemCardProps>(funct
     hasNote = false,
     reviewCount,
     lastReviewedAt,
+    onOpenTopic,
     language,
+    userSolutions,
+    onAddSolution,
+    onEditSolution,
+    solutionAnnotations,
+    onOpenAnnotationLine,
   },
   ref,
 ) {
   const [flipped, setFlipped] = useState(startFlipped)
   const [stageIndex, setStageIndex] = useState(0)
   const [copied, setCopied] = useState(false)
+  const [annotateMode, setAnnotateMode] = useState(false)
+  // Which solution (primary/authored-alternate/user-added) is on screen -
+  // pinned default if one's set, else the most recently added user solution,
+  // else the primary (see getInitialSolutionId). This component is already
+  // remounted per problem via `key={id}` in SwipeReview, but the "add/edit
+  // solution" overlay opens on top of the still-mounted top card rather than
+  // remounting it, so the effect below re-syncs the open tab when that
+  // changes what getInitialSolutionId would return for this same problem.
+  const initialSolutionId = getInitialSolutionId(userSolutions)
+  const [selectedSolutionId, setSelectedSolutionId] = useState(initialSolutionId)
+  useEffect(() => {
+    setSelectedSolutionId(initialSolutionId)
+  }, [initialSolutionId])
 
   // Falls back to Python (see getSolution) if this problem doesn't have a
   // translation for the selected language yet.
   const solution = getSolution(problem, language)
+  const solutionOptions = buildSolutionOptions(problem, language, userSolutions)
+  const selectedOption = solutionOptions.find((o) => o.id === selectedSolutionId) ?? solutionOptions[0]
 
   // startFlipped is exactly settings.revealSolutionOnFlip (recall mode) -
   // progressive reveal only makes sense there, since the other mode shows
   // the solution immediately by design. progressiveReveal is the Settings
   // toggle for the stage stepping itself - off shows the full solution
   // upfront instead. Falls back to a single reveal when no stages are
-  // authored for this problem/language yet.
+  // authored for this problem/language yet. revealStages only exists on the
+  // primary solution, so stage stepping only applies while it's selected -
+  // switching to an authored alternate or a user solution shows that one's
+  // code directly, same as the "no stages authored" fallback below.
   const stages: RevealStage[] | null =
-    startFlipped && progressiveReveal && solution.revealStages && solution.revealStages.length > 0
+    selectedSolutionId === 'primary' && startFlipped && progressiveReveal && solution.revealStages && solution.revealStages.length > 0
       ? [...solution.revealStages, { label: 'Solution', code: solution.code }]
       : null
   // Whatever's actually on screen right now - mid-reveal, that's the current
   // stage's (possibly partial) code, not necessarily the full solution.
-  const currentCode = stages ? stages[stageIndex].code : solution.code
+  const currentCode = stages ? stages[stageIndex].code : selectedOption.code
+  // Annotate mode only makes sense against the final, full solution text -
+  // a skeleton stage's line indices don't correspond to the same lines in
+  // the finished code, so annotating one would silently mean something else
+  // once the reveal finishes.
+  const showingFullSolution = !stages || stageIndex === stages.length - 1
+  const annotationSolutionKey = getAnnotationSolutionKey(selectedOption.id, language)
+  const lineAnnotations = showingFullSolution ? solutionAnnotations.getAnnotations(problem.id, annotationSolutionKey) : {}
+
+  // Drop out of annotate mode the instant the full solution isn't on screen
+  // anymore (stepping back into the skeleton, or this card no longer being
+  // top of stack) rather than leaving it stuck on, since the button that
+  // would otherwise toggle it back off stops rendering too.
+  useEffect(() => {
+    if (!isTop || !showingFullSolution) {
+      setAnnotateMode(false)
+      onAnnotateModeChange?.(false)
+    }
+    // onAnnotateModeChange intentionally omitted - only isTop/showingFullSolution
+    // transitions should re-run this, not every render a new inline callback
+    // identity is passed down.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTop, showingFullSolution])
 
   // Reset the "copied" checkmark if the card is put away and a new one shown
   // in its place (key changes on remount) - not strictly required since a
@@ -192,7 +277,7 @@ export const ProblemCard = forwardRef<ProblemCardHandle, ProblemCardProps>(funct
   // silently sees whatever they were at that last render, not a value a
   // just-fired fling() set a moment earlier. Routing the direction through
   // setState instead forces the fresh re-render `exit` needs to pick it up.
-  const [exitDirection, setExitDirection] = useState<'left' | 'right' | 'up' | 'down' | null>(null)
+  const [exitDirection, setExitDirection] = useState<ExitDirection | null>(null)
 
   useImperativeHandle(ref, () => ({
     fling: (direction) => {
@@ -390,26 +475,48 @@ export const ProblemCard = forwardRef<ProblemCardHandle, ProblemCardProps>(funct
     </button>
   )
 
-  const copyButton = isTop && (
-    <button
-      type="button"
-      className="icon-button icon-button-sm card-solution-copy-button"
-      aria-label={copied ? 'Solution copied' : 'Copy solution to clipboard'}
-      title={copied ? 'Copied!' : 'Copy solution'}
-      onPointerDownCapture={(e) => e.stopPropagation()}
-      onClickCapture={(e) => {
-        // Same capture-phase gotcha as undoButton above: the action has to
-        // run right here, not in a separate bubble-phase onClick.
-        e.stopPropagation()
-        copySolution()
-      }}
-    >
-      {copied ? (
-        <Check size={16} strokeWidth={2} aria-hidden="true" />
-      ) : (
-        <Copy size={16} strokeWidth={2} aria-hidden="true" />
+  // Shared between both faces so the topic tags and last-practiced badge
+  // read identically whichever side is showing - see the front/back render
+  // below.
+  const cardTopHeader = (
+    <div className="card-top-header">
+      {reviewCount > 0 && (
+        <span
+          className="review-count-badge"
+          title={`Reviewed ${reviewCount} time${reviewCount === 1 ? '' : 's'}${
+            lastReviewedAt ? `, last on ${new Date(lastReviewedAt).toLocaleDateString()}` : ''
+          }`}
+        >
+          <History size={12} strokeWidth={2} aria-hidden="true" />
+          {reviewCount}
+          {lastReviewedAt && <span className="review-count-badge-date">· {formatLastReviewed(lastReviewedAt)}</span>}
+        </span>
       )}
-    </button>
+      {problem.patterns.map((pattern) =>
+        onOpenTopic ? (
+          <button
+            key={pattern}
+            type="button"
+            className="pattern-tag pattern-tag-button"
+            aria-label={`Open ${pattern} in Learn`}
+            onPointerDownCapture={(e) => e.stopPropagation()}
+            onClickCapture={(e) => {
+              // Same capture-phase gotcha as undoButton above: the action
+              // has to run right here, not in a separate bubble-phase
+              // onClick.
+              e.stopPropagation()
+              onOpenTopic(pattern)
+            }}
+          >
+            {pattern}
+          </button>
+        ) : (
+          <span key={pattern} className="pattern-tag">
+            {pattern}
+          </span>
+        ),
+      )}
+    </div>
   )
 
   const linkButton = (
@@ -427,6 +534,39 @@ export const ProblemCard = forwardRef<ProblemCardHandle, ProblemCardProps>(funct
     </a>
   )
 
+  // Acts on the solution shown below, so it's anchored to the code block
+  // itself (CardActionsMenu.tsx, positioned via .card-solution-wrap) rather
+  // than the card's top corner where notes/link live - hovering the code
+  // reveals the trigger, clicking it opens the list, same as GitHub/Notion's
+  // row-hover-reveals-"..." pattern rather than a hover-revealed icon fan.
+  const solutionActions: CardAction[] = []
+  if (isTop) {
+    if (onAddSolution) {
+      solutionActions.push({ id: 'add-solution', icon: Plus, label: 'Add your own solution', onClick: onAddSolution })
+    }
+    if (showingFullSolution) {
+      solutionActions.push({
+        id: 'annotate',
+        icon: MessageSquarePlus,
+        label: annotateMode ? 'Exit annotate mode' : 'Annotate solution',
+        active: annotateMode,
+        onClick: () => {
+          setAnnotateMode((v) => {
+            const next = !v
+            onAnnotateModeChange?.(next)
+            return next
+          })
+        },
+      })
+    }
+    solutionActions.push({
+      id: 'copy',
+      icon: copied ? Check : Copy,
+      label: copied ? 'Solution copied' : 'Copy solution to clipboard',
+      onClick: copySolution,
+    })
+  }
+
   return (
     <motion.div
       className="problem-card"
@@ -436,18 +576,13 @@ export const ProblemCard = forwardRef<ProblemCardHandle, ProblemCardProps>(funct
       transition={SPRING_BACK}
     >
       <motion.div
-        className="problem-card-surface"
+        className={`problem-card-surface${annotateMode ? ' problem-card-surface-annotating' : ''}`}
         style={{ x, y: cardY, rotate }}
-        onPanStart={isTop ? handlePanStart : undefined}
-        onPan={isTop ? handlePan : undefined}
-        onPanEnd={isTop ? handlePanEnd : undefined}
-        onTap={toggleFlipped}
-        exit={{
-          x: exitDirection === 'left' ? -FLING_DISTANCE : exitDirection === 'right' ? FLING_DISTANCE : 0,
-          y: exitDirection === 'up' ? -FLING_DISTANCE : exitDirection === 'down' ? FLING_DISTANCE : 0,
-          opacity: 0,
-          transition: { duration: 0.25 },
-        }}
+        onPanStart={isTop && !annotateMode ? handlePanStart : undefined}
+        onPan={isTop && !annotateMode ? handlePan : undefined}
+        onPanEnd={isTop && !annotateMode ? handlePanEnd : undefined}
+        onTap={annotateMode ? undefined : toggleFlipped}
+        exit={cardExit(exitDirection)}
         transition={SPRING_BACK}
       >
         {isTop && (
@@ -480,25 +615,7 @@ export const ProblemCard = forwardRef<ProblemCardHandle, ProblemCardProps>(funct
               style={{ y: frontContentY }}
               onWheel={(e) => handleWheel(e, frontFaceRef, frontContentRef, frontContentY)}
             >
-              <div className="card-front-header">
-                {reviewCount > 0 && (
-                  <span
-                    className="review-count-badge"
-                    title={`Reviewed ${reviewCount} time${reviewCount === 1 ? '' : 's'}${
-                      lastReviewedAt ? `, last on ${new Date(lastReviewedAt).toLocaleDateString()}` : ''
-                    }`}
-                  >
-                    <History size={12} strokeWidth={2} aria-hidden="true" />
-                    {reviewCount}
-                    {lastReviewedAt && <span className="review-count-badge-date">· {formatLastReviewed(lastReviewedAt)}</span>}
-                  </span>
-                )}
-                {problem.patterns.map((pattern) => (
-                  <span key={pattern} className="pattern-tag">
-                    {pattern}
-                  </span>
-                ))}
-              </div>
+              {cardTopHeader}
               <div className="card-title-row">
                 <span
                   className={`difficulty-dot difficulty-dot-${problem.difficulty.toLowerCase()}`}
@@ -506,13 +623,33 @@ export const ProblemCard = forwardRef<ProblemCardHandle, ProblemCardProps>(funct
                 />
                 <h2 className="card-title">{problem.title}</h2>
               </div>
+              {onEditSolution && (
+                <SolutionTabs
+                  options={solutionOptions}
+                  selectedId={selectedOption.id}
+                  onSelect={setSelectedSolutionId}
+                  onEdit={onEditSolution}
+                />
+              )}
               <div className="card-solution-wrap">
-                <pre className="solution-code card-solution">
-                  <code>{currentCode}</code>
-                </pre>
-                {copyButton}
+                <AnnotatedSolutionCode
+                  code={currentCode}
+                  annotations={lineAnnotations}
+                  annotateMode={annotateMode}
+                  onOpenLine={(lineIndex, lineText) =>
+                    onOpenAnnotationLine?.({ problemId: problem.id, solutionKey: annotationSolutionKey, lineIndex, lineText })
+                  }
+                />
+                <CardActionsMenu actions={solutionActions} />
               </div>
-              {stages ? (
+              {!stages && selectedOption.complexity && (
+                <p className="solution-tab-complexity">
+                  Time: {selectedOption.complexity.time} · Space: {selectedOption.complexity.space}
+                </p>
+              )}
+              {annotateMode ? (
+                <p className="card-flip-hint">Tap a line to add a note · tap the icon again when done</p>
+              ) : stages ? (
                 <div className="card-stage-nav">
                   <button
                     type="button"
@@ -552,6 +689,7 @@ export const ProblemCard = forwardRef<ProblemCardHandle, ProblemCardProps>(funct
           </div>
           <div className="card-face card-back" ref={backFaceRef}>
             {undoButton}
+            {notesButton}
             {linkButton}
             <motion.div
               className="card-face-content"
@@ -559,6 +697,7 @@ export const ProblemCard = forwardRef<ProblemCardHandle, ProblemCardProps>(funct
               style={{ y: backContentY }}
               onWheel={(e) => handleWheel(e, backFaceRef, backContentRef, backContentY)}
             >
+              {cardTopHeader}
               <div className="card-title-row">
                 <span
                   className={`difficulty-dot difficulty-dot-${problem.difficulty.toLowerCase()}`}

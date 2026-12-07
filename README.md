@@ -125,6 +125,58 @@ One free-text scratchpad, not tied to a problem:
 }
 ```
 
+### `dsa-prep:topic-notes` - owned by `useTopicNotes.ts`
+
+`Record<category, string>`. A pattern-level scratchpad for a Learn topic, separate from per-problem notes:
+
+```json
+{
+  "version": 1,
+  "data": {
+    "Stack": "Reach for a monotonic stack when the answer depends on the next greater element."
+  }
+}
+```
+
+### `dsa-prep:user-solutions` - owned by `useUserSolutions.ts`
+
+`Record<problemId, UserSolution[]>`. Solutions the user writes for a problem, shown beside the authored ones.
+`default` pins which one the card opens on. Version 2 added that field.
+
+```json
+{
+  "version": 2,
+  "data": {
+    "two-sum": [
+      {
+        "id": "8c1a",
+        "label": "My attempt",
+        "code": "def twoSum(nums, target):\n    pass",
+        "default": true
+      }
+    ]
+  }
+}
+```
+
+### `dsa-prep:solution-annotations` - owned by `useSolutionAnnotations.ts`
+
+Line notes scoped by problem, then by solution variant.
+The primary solution's key includes the language (`primary:python`). Alternate and user solutions use their own id, since their code does not change with the language toggle.
+
+```json
+{
+  "version": 1,
+  "data": {
+    "two-sum": {
+      "primary:python": {
+        "4": "Check the complement before inserting this value."
+      }
+    }
+  }
+}
+```
+
 ### `dsa-prep:excluded-problems` - owned by `useExcludedProblems.ts`
 
 `string[]` of problem ids permanently skipped by the Swipe queue:

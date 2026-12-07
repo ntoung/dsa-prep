@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { lavishLive } from 'lavish-axi/vite-plugin'
 
@@ -17,4 +17,9 @@ export default defineConfig({
   // are the only env vars this app reads client-side, so they're named
   // explicitly here instead of using the 'VITE_' prefix.
   envPrefix: 'FEEDBACK_',
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.ts'],
+    setupFiles: ['./vitest.setup.ts'],
+  },
 })

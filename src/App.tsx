@@ -6,6 +6,8 @@ import { useReviewState } from './hooks/useReviewState'
 import { useSettings } from './hooks/useSettings'
 import { useExcludedProblems } from './hooks/useExcludedProblems'
 import { useNotes } from './hooks/useNotes'
+import { useUserSolutions } from './hooks/useUserSolutions'
+import { useSolutionAnnotations } from './hooks/useSolutionAnnotations'
 import { usePracticeSession } from './hooks/usePracticeSession'
 import { useGlobalNote } from './hooks/useGlobalNote'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
@@ -17,12 +19,17 @@ import { LearnView } from './components/LearnView'
 import { StatsView } from './components/StatsView'
 import { SettingsView } from './components/SettingsView'
 import { KeyboardShortcutsOverlay } from './components/KeyboardShortcutsOverlay'
-import { NotesPanel } from './components/NotesPanel'
+import { GlobalNotepad } from './components/GlobalNotepad'
 import './App.css'
 
 function App() {
   const [tab, setTabState] = useState<Tab>(getTabFromUrl)
   const [pendingTopic, setPendingTopic] = useState<string | null>(null)
+  // The tab a cross-tab topic jump (openTopic below) was launched from, so
+  // closing that topic - by any means: X button, Escape, or the back button
+  // via LearnView's own useOverlayHistory - lands back on the card/pill that
+  // triggered it instead of stranding the user on a bare Learn tab.
+  const [returnTab, setReturnTab] = useState<Tab | null>(null)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   // Lives here, not inside SwipeReview, so the 'g' shortcut and the header
   // button both open the same panel regardless of tab - the note itself is
@@ -33,6 +40,8 @@ function App() {
   const settings = useSettings()
   const excluded = useExcludedProblems()
   const notes = useNotes()
+  const userSolutions = useUserSolutions()
+  const solutionAnnotations = useSolutionAnnotations()
   const globalNote = useGlobalNote()
   // Lives here (mounted for the app's whole lifetime) rather than inside
   // SwipeReview, so switching to Learn/Stats/Settings and back doesn't wipe
@@ -55,8 +64,19 @@ function App() {
   }
 
   const openTopic = (category: string) => {
+    setReturnTab(tab)
     setPendingTopic(category)
     setTab('learn')
+  }
+
+  // Passed to LearnView so its closeTopic - already the single place every
+  // close route (X, Escape, back button) funnels through - can hand off back
+  // to the tab openTopic was called from, but only for a topic that actually
+  // got here via that jump (LearnView tracks that distinction itself).
+  const exitJumpedTopic = () => {
+    if (!returnTab) return
+    setTab(returnTab)
+    setReturnTab(null)
   }
 
   return (
@@ -68,7 +88,10 @@ function App() {
             settings={settings}
             excluded={excluded}
             notes={notes}
+            userSolutions={userSolutions}
+            solutionAnnotations={solutionAnnotations}
             onOpenGlobalNote={() => setGlobalNoteOpen(true)}
+            onOpenTopic={openTopic}
             session={session}
           />
         )}
@@ -77,9 +100,12 @@ function App() {
             review={review}
             excluded={excluded}
             notes={notes}
+            userSolutions={userSolutions}
+            solutionAnnotations={solutionAnnotations}
             settings={settings}
             initialCategory={pendingTopic}
             onInitialCategoryConsumed={() => setPendingTopic(null)}
+            onExitJumpedTopic={exitJumpedTopic}
           />
         )}
         {tab === 'stats' && (
@@ -101,9 +127,7 @@ function App() {
 
       {shortcutsOpen && <KeyboardShortcutsOverlay onClose={() => setShortcutsOpen(false)} />}
       {globalNoteOpen && (
-        <NotesPanel
-          title="Notepad"
-          placeholder="Jot anything - not tied to any specific problem..."
+        <GlobalNotepad
           value={globalNote.value}
           onChange={globalNote.setValue}
           onClose={() => setGlobalNoteOpen(false)}

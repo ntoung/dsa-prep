@@ -1,24 +1,25 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { Ban, Check, Flame, NotepadText, PartyPopper, RotateCcw, Search } from 'lucide-react'
-import problemsData from '../data/problems.json'
-import type { Problem } from '../types'
+import { ALL_PROBLEMS, PROBLEMS_BY_ID } from '../data/problems'
 import { setProblemIdInUrl } from '../lib/problemQueryParam'
 import { useSwipeShortcuts } from '../hooks/useSwipeShortcuts'
 import { ProblemCard, type ProblemCardHandle } from './ProblemCard'
 import { MCQCard } from './MCQCard'
 import { PatternCard, type PatternCardHandle } from './PatternCard'
 import { NotesPanelHost } from './NotesPanelHost'
+import { SolutionEditorHost, type SolutionEditorTarget } from './SolutionEditorHost'
+import { AnnotationEditorHost, type AnnotationEditorTarget } from './AnnotationEditorHost'
 import { ProblemSearch } from './ProblemSearch'
 import { LESSONS } from '../data/lessons'
 import type { useReviewState } from '../hooks/useReviewState'
 import type { useSettings } from '../hooks/useSettings'
 import type { useExcludedProblems } from '../hooks/useExcludedProblems'
 import type { useNotes } from '../hooks/useNotes'
-import { usePracticeSession } from '../hooks/usePracticeSession'
+import type { useUserSolutions } from '../hooks/useUserSolutions'
+import type { useSolutionAnnotations } from '../hooks/useSolutionAnnotations'
+import { usePracticeSession, type QueueItem } from '../hooks/usePracticeSession'
 
-const ALL_PROBLEMS = problemsData as Problem[]
-const PROBLEMS_BY_ID = new Map(ALL_PROBLEMS.map((p) => [p.id, p]))
 const LESSONS_BY_CATEGORY = new Map(LESSONS.map((lesson) => [lesson.category as string, lesson]))
 const GOAL_TOAST_DURATION_MS = 3000
 // How many cards later a "revisit" pattern card gets re-spliced back in -
@@ -31,13 +32,31 @@ interface SwipeReviewProps {
   settings: ReturnType<typeof useSettings>
   excluded: ReturnType<typeof useExcludedProblems>
   notes: ReturnType<typeof useNotes>
+  userSolutions: ReturnType<typeof useUserSolutions>
+  solutionAnnotations: ReturnType<typeof useSolutionAnnotations>
   onOpenGlobalNote: () => void
+  onOpenTopic: (category: string) => void
   session: ReturnType<typeof usePracticeSession>
 }
 
-export function SwipeReview({ review, settings, excluded, notes, onOpenGlobalNote, session }: SwipeReviewProps) {
+export function SwipeReview({
+  review,
+  settings,
+  excluded,
+  notes,
+  userSolutions,
+  solutionAnnotations,
+  onOpenGlobalNote,
+  onOpenTopic,
+  session,
+}: SwipeReviewProps) {
   const { queueItems, setQueueItems, index, setIndex, actionStack, setActionStack } = session
   const [topFlipped, setTopFlipped] = useState(settings.revealSolutionOnFlip)
+  // Hides the Exclude/Revisit/Mark-reviewed row while the top card is
+  // annotating, same reasoning as topFlipped above - see ProblemCard's
+  // onAnnotateModeChange comment for why those buttons need their own signal
+  // instead of just relying on the card's own gesture being disabled.
+  const [topAnnotating, setTopAnnotating] = useState(false)
   const [showGoalToast, setShowGoalToast] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const prevTodayCount = useRef(review.todayCount)
@@ -51,6 +70,8 @@ export function SwipeReview({ review, settings, excluded, notes, onOpenGlobalNot
   // (left/right only) signature than ProblemCardHandle's.
   const topPatternCardRef = useRef<PatternCardHandle>(null)
   const [notesOpenFor, setNotesOpenFor] = useState<string | null>(null)
+  const [solutionEditorTarget, setSolutionEditorTarget] = useState<SolutionEditorTarget | null>(null)
+  const [annotationEditorTarget, setAnnotationEditorTarget] = useState<AnnotationEditorTarget | null>(null)
 
   const remaining = queueItems.slice(index, index + 3)
   const topId = remaining[0]?.id
@@ -81,6 +102,7 @@ export function SwipeReview({ review, settings, excluded, notes, onOpenGlobalNot
   // whichever face that card starts on.
   useEffect(() => {
     setTopFlipped(settings.revealSolutionOnFlip)
+    setTopAnnotating(false)
   }, [topId, settings.revealSolutionOnFlip])
 
   // Show the "goal reached" toast only at the moment the goal is crossed, not
@@ -169,6 +191,7 @@ export function SwipeReview({ review, settings, excluded, notes, onOpenGlobalNot
     topId,
     topMode,
     canUndo: actionStack.length > 0,
+    annotating: topAnnotating,
     topCardRef,
     onReviewed: handleReviewed,
     onRevisit: handleRevisit,
@@ -176,6 +199,86 @@ export function SwipeReview({ review, settings, excluded, notes, onOpenGlobalNot
     onUndo: handleUndo,
     onOpenNotes: setNotesOpenFor,
   })
+
+  const renderPatternCard = (id: string, stackIndex: number) => {
+    const lesson = LESSONS_BY_CATEGORY.get(id)
+    if (!lesson) return null
+    const isTop = stackIndex === 0
+    return (
+      <PatternCard
+        key={id}
+        ref={isTop ? topPatternCardRef : undefined}
+        lesson={lesson}
+        isTop={isTop}
+        stackDepth={stackIndex}
+        onDismiss={handlePatternDismiss}
+        onRevisit={() => handlePatternRevisit(id)}
+        canUndo={isTop ? actionStack.length > 0 : false}
+        onUndo={isTop ? handleUndo : undefined}
+      />
+    )
+  }
+
+  const renderMcqCard = (id: string, stackIndex: number) => {
+    const problem = PROBLEMS_BY_ID.get(id)
+    if (!problem) return null
+    const isTop = stackIndex === 0
+    return (
+      <MCQCard
+        key={id}
+        problem={problem}
+        language={settings.codeLanguage}
+        isTop={isTop}
+        stackDepth={stackIndex}
+        onCorrect={() => handleReviewed(id)}
+        onIncorrect={() => handleRevisit(id)}
+        canUndo={isTop ? actionStack.length > 0 : false}
+        onUndo={isTop ? handleUndo : undefined}
+      />
+    )
+  }
+
+  const renderProblemCard = (id: string, stackIndex: number) => {
+    const problem = PROBLEMS_BY_ID.get(id)
+    if (!problem) return null
+    const isTop = stackIndex === 0
+    return (
+      <ProblemCard
+        key={id}
+        ref={isTop ? topCardRef : undefined}
+        problem={problem}
+        isTop={isTop}
+        stackDepth={stackIndex}
+        startFlipped={settings.revealSolutionOnFlip}
+        progressiveReveal={settings.progressiveReveal}
+        onReviewed={() => handleReviewed(id)}
+        onReviewedEasy={() => handleReviewedEasy(id)}
+        onRevisit={() => handleRevisit(id)}
+        onExclude={() => handleExclude(id)}
+        onFlipChange={isTop ? setTopFlipped : undefined}
+        onAnnotateModeChange={isTop ? setTopAnnotating : undefined}
+        canUndo={isTop ? actionStack.length > 0 : false}
+        onUndo={isTop ? handleUndo : undefined}
+        onOpenNotes={isTop ? () => setNotesOpenFor(id) : undefined}
+        hasNote={notes.hasNote(id)}
+        reviewCount={review.reviewState[id]?.reviewCount ?? 0}
+        lastReviewedAt={review.reviewState[id]?.lastReviewedAt ?? null}
+        onOpenTopic={onOpenTopic}
+        language={settings.codeLanguage}
+        userSolutions={userSolutions.getSolutions(id)}
+        solutionAnnotations={solutionAnnotations}
+        onOpenAnnotationLine={isTop ? setAnnotationEditorTarget : undefined}
+        onAddSolution={isTop ? () => setSolutionEditorTarget({ problemId: id, editingId: null }) : undefined}
+        onEditSolution={isTop ? (option) => setSolutionEditorTarget({ problemId: id, editingId: option.id }) : undefined}
+      />
+    )
+  }
+
+  const renderQueueItem = (item: QueueItem, stackIndex: number) => {
+    if (item.mode === 'pattern') return renderPatternCard(item.id, stackIndex)
+    if (item.mode === 'mcq') return renderMcqCard(item.id, stackIndex)
+    return renderProblemCard(item.id, stackIndex)
+  }
 
   return (
     <div className="swipe-view">
@@ -241,69 +344,8 @@ export function SwipeReview({ review, settings, excluded, notes, onOpenGlobalNot
           </div>
         ) : (
           <>
-            <AnimatePresence>
-              {remaining.map((item, i) => {
-                const id = item.id
-                if (item.mode === 'pattern') {
-                  const lesson = LESSONS_BY_CATEGORY.get(id)
-                  if (!lesson) return null
-                  return (
-                    <PatternCard
-                      key={id}
-                      ref={i === 0 ? topPatternCardRef : undefined}
-                      lesson={lesson}
-                      isTop={i === 0}
-                      stackDepth={i}
-                      onDismiss={handlePatternDismiss}
-                      onRevisit={() => handlePatternRevisit(id)}
-                      canUndo={i === 0 ? actionStack.length > 0 : false}
-                      onUndo={i === 0 ? handleUndo : undefined}
-                    />
-                  )
-                }
-                const problem = PROBLEMS_BY_ID.get(id)
-                if (!problem) return null
-                if (item.mode === 'mcq') {
-                  return (
-                    <MCQCard
-                      key={id}
-                      problem={problem}
-                      language={settings.codeLanguage}
-                      isTop={i === 0}
-                      stackDepth={i}
-                      onCorrect={() => handleReviewed(id)}
-                      onIncorrect={() => handleRevisit(id)}
-                      canUndo={i === 0 ? actionStack.length > 0 : false}
-                      onUndo={i === 0 ? handleUndo : undefined}
-                    />
-                  )
-                }
-                return (
-                  <ProblemCard
-                    key={id}
-                    ref={i === 0 ? topCardRef : undefined}
-                    problem={problem}
-                    isTop={i === 0}
-                    stackDepth={i}
-                    startFlipped={settings.revealSolutionOnFlip}
-                    progressiveReveal={settings.progressiveReveal}
-                    onReviewed={() => handleReviewed(id)}
-                    onReviewedEasy={() => handleReviewedEasy(id)}
-                    onRevisit={() => handleRevisit(id)}
-                    onExclude={() => handleExclude(id)}
-                    onFlipChange={i === 0 ? setTopFlipped : undefined}
-                    canUndo={i === 0 ? actionStack.length > 0 : false}
-                    onUndo={i === 0 ? handleUndo : undefined}
-                    onOpenNotes={i === 0 ? () => setNotesOpenFor(id) : undefined}
-                    hasNote={notes.hasNote(id)}
-                    reviewCount={review.reviewState[id]?.reviewCount ?? 0}
-                    lastReviewedAt={review.reviewState[id]?.lastReviewedAt ?? null}
-                    language={settings.codeLanguage}
-                  />
-                )
-              })}
-            </AnimatePresence>
-            {!topFlipped && topMode === 'card' && (
+            <AnimatePresence>{remaining.map((item, i) => renderQueueItem(item, i))}</AnimatePresence>
+            {!topFlipped && !topAnnotating && topMode === 'card' && (
               <div className="swipe-actions">
                 <button
                   type="button"
@@ -365,6 +407,18 @@ export function SwipeReview({ review, settings, excluded, notes, onOpenGlobalNot
         problems={PROBLEMS_BY_ID}
         notes={notes}
         onClose={() => setNotesOpenFor(null)}
+      />
+      <SolutionEditorHost
+        target={solutionEditorTarget}
+        problems={PROBLEMS_BY_ID}
+        userSolutions={userSolutions}
+        solutionAnnotations={solutionAnnotations}
+        onClose={() => setSolutionEditorTarget(null)}
+      />
+      <AnnotationEditorHost
+        target={annotationEditorTarget}
+        solutionAnnotations={solutionAnnotations}
+        onClose={() => setAnnotationEditorTarget(null)}
       />
     </div>
   )

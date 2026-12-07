@@ -31,6 +31,8 @@ Both overlays are `position: fixed` (z-index 400/500, above `.goal-toast`'s 300)
 Browser/hardware back button closes one overlay level at a time via `useOverlayHistory` (`src/hooks/useOverlayHistory.ts`, mirroring `useEscapeToClose`'s shared-stack shape) — read its comments before touching that logic, it's there specifically to avoid double-closing or over-popping.
 The flip card (`LearnFlipCard.tsx`) deliberately duplicates `ProblemCard.tsx`'s front/back JSX rather than sharing a component — see "Gesture & scroll constraints" below for why `ProblemCard.tsx` itself should stay untouched.
 This tab is read-only reference and never writes to the spaced-repetition review state.
+Both cards render a solution switcher (`SolutionTabs.tsx`) letting you pick between the primary solution, any authored `alternateSolutions`, and any solutions you've added yourself (`useUserSolutions.ts`, a separate `localStorage` entity, editable via `SolutionEditor.tsx`) — see `src/data/CONTENT_SCHEMA.md`'s "Alternate solutions" section.
+`SolutionTabs.tsx` is a shared leaf component (like `UndoButton.tsx`), not an exception to the no-shared-JSX rule above — its buttons are built capture-phase-safe unconditionally, so reusing it in `ProblemCard.tsx` doesn't reopen the fragility that rule exists to avoid.
 - **Stats** — streak, daily goal progress, and a per-category coverage heatmap (a grid of small cells, one per problem, shaded by spaced-repetition mastery stage) in `StatsView.tsx`.
 A "Focus areas" card surfaces the weakest categories you've actually started (via `averageStageByCategory` in `src/lib/categoryStats.ts`, shared with the practice queue's weakness-weighted category ordering so "weak" means the same thing in both places) — untouched categories are excluded so they don't all tie for weakest.
 - **Settings** — code font size (including an XS 10px option), daily goal, difficulty filter, problem list selection, practice mode, solution-reveal timing, progressive reveal (skeleton-to-solution stage stepping vs. full solution upfront), and multiple-choice card frequency, via `src/hooks/useSettings.ts`.
@@ -67,6 +69,8 @@ Keep semantic names like `left`/`right`/`slow`/`fast` where they're clearer than
 - Prefer `enumerate()` and `zip()` over manual index bookkeeping.
 - Never use a bare `l` as a variable name (looks like `1`/`I`).
 - PEP 585 lowercase generics (`list[int]`, `dict[str, int]`) — never `List`/`Dict` from `typing`.
+
+`Problem.solutionCode` (the primary, default-shown solution) stays comment-free per the above. `Problem.alternateSolutions` entries (see `src/data/CONTENT_SCHEMA.md`) are the one exception — brief explanatory comments are welcome there since their whole point is pedagogical, while still following the naming conventions above.
 
 ## Gesture & scroll constraints — read before touching `ProblemCard.tsx`
 

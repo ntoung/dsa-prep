@@ -304,6 +304,14 @@
   cursor: grabbing;
 }
 
+/* Drag is disabled in JS while annotating (see ProblemCard.tsx's
+   annotateMode-gated onPan/onTap) - the cursor should stop implying a
+   gesture that no longer does anything. */
+.problem-card-surface-annotating,
+.problem-card-surface-annotating:active {
+  cursor: default;
+}
+
 .card-stamp {
   position: absolute;
   top: 24px;
@@ -463,12 +471,86 @@
   z-index: 5;
 }
 
+/* Add-solution/annotate/copy (CardActionsMenu.tsx) - these act on the
+   solution code, so the menu anchors to the code block itself rather than
+   the card's top corner where notes/link live. Click/tap always opens it
+   (the only way on touch, and what keeps keyboard/aria-expanded correct via
+   React state regardless of pointer type); a hover-capable pointer can
+   additionally reveal the toggle by hovering the code, then expand the list
+   by hovering the toggle itself, without needing a click - see the
+   (hover: hover) block below. */
+/* The list is a normal flex child stacked below the toggle (not
+   position: absolute at a fixed offset) specifically so .card-actions-menu's
+   own box grows to physically contain both, with the flex `gap` between
+   them still inside that box - the classic hover-dropdown bug is a gap
+   between trigger and menu that isn't part of either element's hoverable
+   area, so the pointer "falls out" of :hover while crossing it and the menu
+   slams shut before a click can land. Absolutely-positioning the list at a
+   top/right offset from the toggle is exactly that bug: hovering the list
+   itself keeps `.card-actions-menu:hover` satisfied, but the physical gap in
+   between it and the toggle is outside both boxes. Flowing the list in
+   normal layout closes that gap entirely. */
+.card-actions-menu {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.card-actions-menu-toggle {
+  transition: opacity 0.15s;
+}
+
+.card-actions-menu-list {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.card-actions-menu-open .card-actions-menu-list {
+  display: flex;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-actions-menu-toggle {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Stays visible once opened even if the pointer drifts off
+     .card-solution-wrap (e.g. moving down into the open list itself) -
+     only the closed/idle state depends on hover. */
+  .card-solution-wrap:hover .card-actions-menu-toggle,
+  .card-actions-menu-open .card-actions-menu-toggle {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Hovering the toggle (or the already-open list itself, so moving the
+     pointer down into it doesn't immediately close it) expands the list
+     without requiring a click - purely presentational, doesn't touch the
+     `open` React state, so a real click/tap still works identically and
+     aria-expanded still reflects only genuine clicks. */
+  .card-actions-menu:hover .card-actions-menu-list {
+    display: flex;
+  }
+}
+
 .card-back {
   transform: rotateY(180deg);
   text-align: left;
 }
 
-.card-front-header {
+.card-top-header {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -478,6 +560,7 @@
 
 .card-title {
   margin: 0 0 4px;
+  padding-bottom: 8px;
 }
 
 .card-title-row {
@@ -509,20 +592,91 @@
   overflow-wrap: anywhere;
 }
 
-/* Positions the copy button relative to the code block itself rather than
-   the card's shared top-right icon row, since it only ever acts on the code
-   shown here. */
+/* position: relative so CardActionsMenu.tsx (add solution/annotate/copy)
+   can anchor to the code block itself rather than the card's top corner. */
 .card-solution-wrap {
   position: relative;
   display: flex;
   flex: 1 1 auto;
 }
 
-.card-solution-copy-button {
+/* Each line of solution code gets its own row (instead of one flat text
+   node) so it can be an individual hover/tap target - see
+   AnnotatedSolutionCode.tsx. Annotated lines get a tint regardless of
+   annotate mode, so notes stay visible during ordinary review; the
+   cursor/hover feedback only appears while annotate mode is actually on.
+   Editing itself happens in a separate overlay (AnnotationEditorHost.tsx,
+   reusing NotesPanel) rather than inline here - ProblemCard's card stack
+   sits inside Framer Motion's transformed motion.div wrappers, which become
+   the containing block for position: fixed/absolute descendants, so an
+   overlay nested this deep can't reliably cover the screen, and an inline
+   editor block pushes every line below it down the page instead. */
+.solution-line-row {
+  position: relative;
+}
+
+.solution-line {
+  display: block;
+  border-radius: 4px;
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+
+.solution-line-annotated {
+  background: var(--accent-bg);
+}
+
+.solution-code-annotating .solution-line {
+  cursor: pointer;
+}
+
+.solution-code-annotating .solution-line:hover {
+  background: var(--accent-bg);
+}
+
+/* Read-only preview of an already-saved note, revealed on hover (desktop) -
+   pure CSS, no JS state, so it works the same whether annotate mode is on or
+   off. Positioned within its own row rather than escaping the card, so it
+   can occasionally get clipped right at the card's top/bottom edge - an
+   acceptable tradeoff for staying simple, unlike the editor overlay above
+   which has to be reliable. */
+.solution-line-tooltip {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 5;
+  left: 0;
+  top: 100%;
+  z-index: 20;
+  margin-top: 2px;
+  max-width: min(320px, 90%);
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--accent-border);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  color: var(--text-h);
+  font-family: var(--sans);
+  font-size: 12px;
+  white-space: normal;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.solution-line-row:hover .solution-line-tooltip {
+  opacity: 1;
+}
+
+/* Line-of-code preview shown at the top of the annotation editor overlay
+   (see AnnotationEditorHost.tsx) so it's clear which line a note applies to. */
+.annotation-editor-line-preview {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--code-bg);
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-x: auto;
+  white-space: pre;
+  color: var(--text);
 }
 
 .card-flip-hint {
@@ -530,6 +684,61 @@
   font-size: 12px;
   color: var(--text);
   opacity: 0.6;
+}
+
+/* Solution switcher - only rendered once a problem has more than one
+   solution (authored alternateSolutions and/or user-added), so ordinary
+   cards get no layout change. Wraps rather than scrolls horizontally - see
+   CLAUDE.md's gesture doc for why an overflow-x region inside these cards
+   is specifically off-limits. */
+.solution-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.solution-tab-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.solution-tab {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.solution-tab-active {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.solution-tab-edit-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.solution-tab-complexity {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--text);
+  opacity: 0.75;
 }
 
 .card-stage-nav {
@@ -1234,6 +1443,134 @@
   outline-offset: 1px;
 }
 
+/* Global notepad - App.tsx's scratchpad, opened via the 'g' shortcut or
+   header button. Bottom sheet below 700px (same shape as .notes-panel
+   above, reuses its header/textarea classes), resizable right-side sidebar
+   above it - see GlobalNotepad.tsx for why this stays a separate component
+   instead of a NotesPanel variant. */
+
+.notepad-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.notepad-panel {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--shadow);
+  padding: 16px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0));
+}
+
+.notepad-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 10px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.notepad-resize-handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--border);
+}
+
+.notepad-resize-handle:hover::after,
+.notepad-resize-handle:active::after {
+  background: var(--accent);
+}
+
+@media (min-width: 700px) {
+  .notepad-overlay {
+    align-items: stretch;
+  }
+
+  .notepad-panel {
+    height: 100%;
+    max-height: none;
+    border-radius: 16px 0 0 16px;
+    padding-left: 24px;
+    padding-bottom: 16px;
+  }
+}
+
+/* Solution editor - opened from the "add your own solution" corner button,
+   or the pencil icon on a selected user-added solution tab. Reuses
+   .notes-overlay/.notes-panel chrome above, just with an extra label input
+   and a save/delete footer. */
+
+.solution-editor-panel {
+  max-height: 80vh;
+}
+
+.solution-editor-label-input {
+  flex: 0 0 auto;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--text-h);
+  background: var(--bg);
+}
+
+.solution-editor-label-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.solution-editor-code-textarea {
+  min-height: 220px;
+  font-family: var(--mono);
+  font-size: 13px;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.solution-editor-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.solution-editor-save-button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--accent);
+  cursor: pointer;
+}
+
+.solution-editor-save-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* Learn: full-screen topic/problem overlays */
 
 /* Fixed positioning takes .overlay-view out of #root's normal flow
@@ -1662,6 +1999,19 @@
   border-radius: 999px;
   color: var(--accent);
   background: var(--accent-bg);
+}
+
+.pattern-tag-button {
+  font-family: inherit;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.pattern-tag-button:hover,
+.pattern-tag-button:focus-visible {
+  background: var(--accent);
+  color: var(--bg);
 }
 
 .review-count-badge {

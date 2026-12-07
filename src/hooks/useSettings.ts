@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback } from 'react'
 import type { Difficulty, Language, PracticeMode } from '../types'
-import { loadVersioned, saveVersioned, type Migration } from '../lib/versionedStorage'
+import { type Migration } from '../lib/versionedStorage'
+import { useVersionedState } from './useVersionedState'
 import { PROBLEM_LISTS } from '../data/problemLists'
 
 const SETTINGS_KEY = 'dsa-prep:settings'
@@ -91,24 +92,18 @@ const SETTINGS_MIGRATIONS: Migration<Settings>[] = [
   { version: 6, migrate: normalizeSettings },
 ]
 
-function loadSettings(): Settings {
-  return loadVersioned(SETTINGS_KEY, SETTINGS_VERSION, SETTINGS_MIGRATIONS, () => normalizeSettings(undefined))
-}
-
 export function useSettings() {
-  const [settings, setSettings] = useState<Settings>(() => loadSettings())
-
-  useEffect(() => {
-    saveVersioned(SETTINGS_KEY, SETTINGS_VERSION, settings)
-  }, [settings])
+  const [settings, setSettings] = useVersionedState(SETTINGS_KEY, SETTINGS_VERSION, SETTINGS_MIGRATIONS, () =>
+    normalizeSettings(undefined),
+  )
 
   const setCodeFontSize = useCallback((codeFontSize: number) => {
     setSettings((prev) => ({ ...prev, codeFontSize }))
-  }, [])
+  }, [setSettings])
 
   const setDailyGoal = useCallback((dailyGoal: number) => {
     setSettings((prev) => ({ ...prev, dailyGoal: Math.max(1, dailyGoal) }))
-  }, [])
+  }, [setSettings])
 
   const toggleDifficulty = useCallback((difficulty: Difficulty) => {
     setSettings((prev) => {
@@ -120,31 +115,31 @@ export function useSettings() {
         : [...prev.enabledDifficulties, difficulty]
       return { ...prev, enabledDifficulties }
     })
-  }, [])
+  }, [setSettings])
 
   const setPracticeMode = useCallback((practiceMode: PracticeMode) => {
     setSettings((prev) => ({ ...prev, practiceMode }))
-  }, [])
+  }, [setSettings])
 
   const setRevealSolutionOnFlip = useCallback((revealSolutionOnFlip: boolean) => {
     setSettings((prev) => ({ ...prev, revealSolutionOnFlip }))
-  }, [])
+  }, [setSettings])
 
   const setProgressiveReveal = useCallback((progressiveReveal: boolean) => {
     setSettings((prev) => ({ ...prev, progressiveReveal }))
-  }, [])
+  }, [setSettings])
 
   const setEnableMcq = useCallback((enableMcq: boolean) => {
     setSettings((prev) => ({ ...prev, enableMcq }))
-  }, [])
+  }, [setSettings])
 
   const setEnablePatternCards = useCallback((enablePatternCards: boolean) => {
     setSettings((prev) => ({ ...prev, enablePatternCards }))
-  }, [])
+  }, [setSettings])
 
   const setCodeLanguage = useCallback((codeLanguage: Language) => {
     setSettings((prev) => ({ ...prev, codeLanguage }))
-  }, [])
+  }, [setSettings])
 
   const toggleList = useCallback((listId: string) => {
     setSettings((prev) => {
@@ -154,7 +149,7 @@ export function useSettings() {
       const enabledLists = isEnabled ? prev.enabledLists.filter((id) => id !== listId) : [...prev.enabledLists, listId]
       return { ...prev, enabledLists }
     })
-  }, [])
+  }, [setSettings])
 
   return {
     ...settings,

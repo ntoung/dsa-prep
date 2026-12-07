@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import problemsData from '../data/problems.json'
-import type { Problem } from '../types'
+import { ALL_PROBLEMS, PROBLEMS_BY_ID } from '../data/problems'
 import { buildPracticeQueue, pickWeightedByWeakness } from '../lib/practiceQueue'
 import { averageStageByCategory } from '../lib/categoryStats'
 import { isProblemInEnabledLists } from '../data/problemLists'
@@ -9,9 +8,6 @@ import { TOPICS } from '../data/lessons'
 import type { useReviewState } from './useReviewState'
 import type { useSettings } from './useSettings'
 import type { useExcludedProblems } from './useExcludedProblems'
-
-const ALL_PROBLEMS = problemsData as Problem[]
-const PROBLEMS_BY_ID = new Map(ALL_PROBLEMS.map((p) => [p.id, p]))
 
 // Every Nth already-reviewed due card becomes an MCQ instead of a flip card
 // - a fixed cadence rather than a settings knob, same style as the
