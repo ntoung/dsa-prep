@@ -14,21 +14,25 @@ import {
   X,
 } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
-import problemsData from '../data/problems.json'
+import { ALL_PROBLEMS, PROBLEMS_BY_ID } from '../data/problems'
 import { LESSONS, type Lesson, type PatternSnippet } from '../data/lessons'
 import type { Problem } from '../types'
 import type { useReviewState } from '../hooks/useReviewState'
 import type { useExcludedProblems } from '../hooks/useExcludedProblems'
 import type { useNotes } from '../hooks/useNotes'
+import type { useUserSolutions } from '../hooks/useUserSolutions'
+import type { useSolutionAnnotations } from '../hooks/useSolutionAnnotations'
 import type { useSettings } from '../hooks/useSettings'
 import { useEscapeToClose } from '../hooks/useEscapeToClose'
 import { useOverlayHistory } from '../hooks/useOverlayHistory'
+import { useTopicNotes } from '../hooks/useTopicNotes'
 import { getSolution } from '../lib/getSolution'
 import { LearnFlipCard } from './LearnFlipCard'
+import { NotesPanel } from './NotesPanel'
 import { NotesPanelHost } from './NotesPanelHost'
+import { SolutionEditorHost, type SolutionEditorTarget } from './SolutionEditorHost'
+import { AnnotationEditorHost, type AnnotationEditorTarget } from './AnnotationEditorHost'
 
-const ALL_PROBLEMS = problemsData as Problem[]
-const PROBLEMS_BY_ID = new Map(ALL_PROBLEMS.map((p) => [p.id, p]))
 const MAX_HEAT_LEVEL = 4
 
 function problemsByCategory(category: string): Problem[] {
@@ -65,22 +69,36 @@ interface LearnViewProps {
   review: ReturnType<typeof useReviewState>
   excluded: ReturnType<typeof useExcludedProblems>
   notes: ReturnType<typeof useNotes>
+  userSolutions: ReturnType<typeof useUserSolutions>
+  solutionAnnotations: ReturnType<typeof useSolutionAnnotations>
   settings: ReturnType<typeof useSettings>
   initialCategory?: string | null
   onInitialCategoryConsumed?: () => void
+  // Called when the topic opened via initialCategory (a cross-tab jump, e.g.
+  // a pattern tag on a Swipe card) is closed, however that happens - lets
+  // App.tsx hand the user back to the tab that jump came from.
+  onExitJumpedTopic?: () => void
 }
 
 export function LearnView({
   review,
   excluded,
   notes,
+  userSolutions,
+  solutionAnnotations,
   settings,
   initialCategory,
   onInitialCategoryConsumed,
+  onExitJumpedTopic,
 }: LearnViewProps) {
   const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
+  // True while the currently-open topic got here via initialCategory (a
+  // cross-tab jump) rather than tapping it in this view's own Topics list -
+  // closeTopic below uses this to decide whether it also owes App.tsx a call
+  // to onExitJumpedTopic.
+  const [topicOpenedViaJump, setTopicOpenedViaJump] = useState(false)
   const [activeProblemId, setActiveProblemId] = useState<string | null>(null)
   const [flipped, setFlipped] = useState(false)
   // Which problems in the currently-open topic have their solution expanded
@@ -96,6 +114,10 @@ export function LearnView({
   // state since it's keyed by snippet name, not problem id.
   const [copiedSnippetName, setCopiedSnippetName] = useState<string | null>(null)
   const [notesOpenFor, setNotesOpenFor] = useState<string | null>(null)
+  const [topicNotesOpen, setTopicNotesOpen] = useState(false)
+  const [solutionEditorTarget, setSolutionEditorTarget] = useState<SolutionEditorTarget | null>(null)
+  const [annotationEditorTarget, setAnnotationEditorTarget] = useState<AnnotationEditorTarget | null>(null)
+  const topicNotes = useTopicNotes()
 
   // Opens the topic overlay for a category handed off from elsewhere (e.g. the
   // Stats tab's Focus areas pills) - consumed immediately so switching away and
@@ -103,6 +125,7 @@ export function LearnView({
   useEffect(() => {
     if (!initialCategory) return
     setActiveCategory(initialCategory)
+    setTopicOpenedViaJump(true)
     onInitialCategoryConsumed?.()
   }, [initialCategory, onInitialCategoryConsumed])
 
@@ -115,10 +138,18 @@ export function LearnView({
   const openTopic = (category: string) => {
     setActiveCategory(category)
     setExpandedIds(new Set())
+    // Opened from this view's own Topics list, not a cross-tab jump - closing
+    // it should just close it, not hand off to onExitJumpedTopic below.
+    setTopicOpenedViaJump(false)
   }
   const closeTopic = () => {
     setActiveCategory(null)
     setActiveProblemId(null)
+    setTopicNotesOpen(false)
+    if (topicOpenedViaJump) {
+      setTopicOpenedViaJump(false)
+      onExitJumpedTopic?.()
+    }
   }
   const openProblem = (id: string) => {
     setFlipped(false)
@@ -324,6 +355,15 @@ export function LearnView({
                 <h2 id="learn-topic-title">{activeLesson.category}</h2>
                 <span>{topicProblems.length} problems</span>
               </div>
+              <button
+                type="button"
+                className={`icon-button icon-button-sm${topicNotes.hasNote(activeLesson.category) ? ' icon-button-active' : ''}`}
+                aria-label={topicNotes.hasNote(activeLesson.category) ? 'Edit topic note' : 'Add topic note'}
+                title={topicNotes.hasNote(activeLesson.category) ? 'Edit topic note' : 'Add topic note'}
+                onClick={() => setTopicNotesOpen(true)}
+              >
+                <NotebookPen size={18} strokeWidth={2} aria-hidden="true" />
+              </button>
             </div>
             <div className="detail-body">
               <div className="detail-block">
@@ -476,6 +516,13 @@ export function LearnView({
                 onOpenNotes={() => setNotesOpenFor(activeProblem.id)}
                 hasNote={notes.hasNote(activeProblem.id)}
                 language={settings.codeLanguage}
+                userSolutions={userSolutions.getSolutions(activeProblem.id)}
+                solutionAnnotations={solutionAnnotations}
+                onOpenAnnotationLine={setAnnotationEditorTarget}
+                onAddSolution={() => setSolutionEditorTarget({ problemId: activeProblem.id, editingId: null })}
+                onEditSolution={(option) =>
+                  setSolutionEditorTarget({ problemId: activeProblem.id, editingId: option.id })
+                }
               />
               <div className="swipe-actions">
                 <button
@@ -517,6 +564,27 @@ export function LearnView({
         problems={PROBLEMS_BY_ID}
         notes={notes}
         onClose={() => setNotesOpenFor(null)}
+      />
+      {topicNotesOpen && activeLesson && (
+        <NotesPanel
+          title={`${activeLesson.category} notes`}
+          placeholder="Jot a pattern-level note for this topic - not tied to any one problem..."
+          value={topicNotes.getNote(activeLesson.category)}
+          onChange={(text) => topicNotes.setNote(activeLesson.category, text)}
+          onClose={() => setTopicNotesOpen(false)}
+        />
+      )}
+      <SolutionEditorHost
+        target={solutionEditorTarget}
+        problems={PROBLEMS_BY_ID}
+        userSolutions={userSolutions}
+        solutionAnnotations={solutionAnnotations}
+        onClose={() => setSolutionEditorTarget(null)}
+      />
+      <AnnotationEditorHost
+        target={annotationEditorTarget}
+        solutionAnnotations={solutionAnnotations}
+        onClose={() => setAnnotationEditorTarget(null)}
       />
     </div>
   )

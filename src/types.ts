@@ -22,6 +22,24 @@ export interface LanguageSolution {
   revealStages?: RevealStage[]
 }
 
+// A small fixed vocabulary rather than a free string, so a tag can drive a
+// consistent UI badge later and content doesn't drift into ad hoc labels.
+// Extend this list as new alternate-approach categories come up.
+export type SolutionTag = 'optimal' | 'intuitive' | 'brute-force' | 'recursive' | 'iterative' | 'dp'
+
+export interface TaggedSolution {
+  tag: SolutionTag
+  // Short display label, e.g. "Intuitive (two-pass)", "DP (bottom-up)" - the
+  // tag alone is often too terse to distinguish two solutions sharing the
+  // same tag (e.g. two 'dp' entries: top-down memoized vs bottom-up).
+  label: string
+  code: string
+  // Only set when it differs from Problem.complexity - most alternates are
+  // authored specifically because their complexity differs from the primary
+  // solution's.
+  complexity?: { time: string; space: string }
+}
+
 // A solution split at exactly one blank (not a single string with an
 // embedded marker) so "exactly one gap" is true by construction - no
 // parsing required to render it, no way to accidentally author zero or two
@@ -92,6 +110,13 @@ export interface Problem {
   // already is the review gate, nothing publishes until it's ready. See
   // src/data/CONTENT_SCHEMA.md.
   translations?: Partial<Record<Exclude<Language, 'python'>, LanguageSolution>>
+  // Additional named approaches beyond solutionCode/revealStages above (which
+  // stay the single default shown solution, conventionally the most optimal
+  // one) - either a genuinely different technique (DP vs recursive, heap vs
+  // bucket sort) or a less-efficient-but-more-intuitive version worth seeing
+  // before the optimal trick. Not surfaced anywhere in the UI yet - purely
+  // authored content for now. See src/data/CONTENT_SCHEMA.md.
+  alternateSolutions?: TaggedSolution[]
   // Optional, authored fill-in-the-blank quiz content - see CruxQuestion and
   // src/data/CONTENT_SCHEMA.md for how these differ from the generated
   // pattern/complexity MCQs in src/lib/mcqGenerator.ts.

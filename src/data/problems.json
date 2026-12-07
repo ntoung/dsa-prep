@@ -1863,6 +1863,55 @@
     }
   },
   {
+    "id": "linked-list-cycle",
+    "title": "Linked List Cycle",
+    "category": "Linked List",
+    "difficulty": "Easy",
+    "url": "https://leetcode.com/problems/linked-list-cycle/",
+    "summary": "Given the head of a linked list, determine whether it contains a cycle.",
+    "approachSummary": "A fast pointer moving two steps for every one step of a slow pointer is guaranteed to eventually lap and meet the slow pointer if and only if the list contains a cycle.",
+    "walkthrough": "Start both slow and fast at head. Advance slow by one and fast by two each iteration. If fast reaches None (or fast.next is None), there's no cycle. If slow and fast ever point to the same node, a cycle exists.",
+    "complexity": {
+      "time": "O(n) - the fast pointer catches up within one traversal of the cycle",
+      "space": "O(1) - two pointers, no extra structures"
+    },
+    "pitfalls": [
+      "Using a hash set of visited nodes also works but costs O(n) space - the two-pointer trick is O(1)",
+      "Checking fast == slow before both have moved at least once gives a false positive at the start"
+    ],
+    "solutionCode": "class ListNode:\n    def __init__(self, x):\n        self.val = x\n        self.next = None\n\ndef has_cycle(head: ListNode | None) -> bool:\n    slow, fast = head, head\n    while fast and fast.next:\n        slow = slow.next\n        fast = fast.next.next\n        if slow is fast:\n            return True\n    return False\n",
+    "needsReview": false,
+    "reviewReason": "",
+    "revealStages": [
+      {
+        "label": "Skeleton",
+        "code": "class ListNode:\n    def __init__(self, x):\n        self.val = x\n        self.next = None\n\ndef has_cycle(head: ListNode | None) -> bool:\n    slow, fast = head, head\n    while fast and fast.next:\n        # TODO: move slow one step, fast two steps - if they ever meet, there's a cycle\n        pass\n    return False\n"
+      },
+      {
+        "label": "Check if the pointers meet",
+        "code": "class ListNode:\n    def __init__(self, x):\n        self.val = x\n        self.next = None\n\ndef has_cycle(head: ListNode | None) -> bool:\n    slow, fast = head, head\n    while fast and fast.next:\n        slow = slow.next\n        fast = fast.next.next\n        # TODO: if slow and fast are the same node, a cycle exists\n        pass\n    return False\n"
+      }
+    ],
+    "patterns": [
+      "Linked List"
+    ],
+    "translations": {
+      "javascript": {
+        "code": "class ListNode {\n  constructor(x) {\n    this.val = x;\n    this.next = null;\n  }\n}\n\nfunction hasCycle(head) {\n  let slow = head;\n  let fast = head;\n  while (fast && fast.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n    if (slow === fast) {\n      return true;\n    }\n  }\n  return false;\n}\n",
+        "revealStages": [
+          {
+            "label": "Skeleton",
+            "code": "class ListNode {\n  constructor(x) {\n    this.val = x;\n    this.next = null;\n  }\n}\n\nfunction hasCycle(head) {\n  let slow = head;\n  let fast = head;\n  while (fast && fast.next) {\n    // TODO: move slow one step, fast two steps - if they ever meet, there's a cycle\n  }\n  return false;\n}\n"
+          },
+          {
+            "label": "Check if the pointers meet",
+            "code": "class ListNode {\n  constructor(x) {\n    this.val = x;\n    this.next = null;\n  }\n}\n\nfunction hasCycle(head) {\n  let slow = head;\n  let fast = head;\n  while (fast && fast.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n    // TODO: if slow and fast are the same node, a cycle exists\n  }\n  return false;\n}\n"
+          }
+        ]
+      }
+    }
+  },
+  {
     "id": "reorder-list",
     "title": "Reorder List",
     "category": "Linked List",
@@ -2053,55 +2102,6 @@
           {
             "label": "Split the sum into carry and digit",
             "code": "class ListNode {\n  constructor(val = 0, next = null) {\n    this.val = val;\n    this.next = next;\n  }\n}\n\nfunction addTwoNumbers(l1, l2) {\n  const dummy = new ListNode();\n  let tail = dummy;\n  let carry = 0;\n  while (l1 || l2 || carry) {\n    let total = carry;\n    if (l1) {\n      total += l1.val;\n      l1 = l1.next;\n    }\n    if (l2) {\n      total += l2.val;\n      l2 = l2.next;\n    }\n    // TODO: carry = Math.floor(total / 10), digit = total % 10, then append a node for digit\n  }\n  return dummy.next;\n}\n"
-          }
-        ]
-      }
-    }
-  },
-  {
-    "id": "linked-list-cycle",
-    "title": "Linked List Cycle",
-    "category": "Linked List",
-    "difficulty": "Easy",
-    "url": "https://leetcode.com/problems/linked-list-cycle/",
-    "summary": "Given the head of a linked list, determine whether it contains a cycle.",
-    "approachSummary": "A fast pointer moving two steps for every one step of a slow pointer is guaranteed to eventually lap and meet the slow pointer if and only if the list contains a cycle.",
-    "walkthrough": "Start both slow and fast at head. Advance slow by one and fast by two each iteration. If fast reaches None (or fast.next is None), there's no cycle. If slow and fast ever point to the same node, a cycle exists.",
-    "complexity": {
-      "time": "O(n) - the fast pointer catches up within one traversal of the cycle",
-      "space": "O(1) - two pointers, no extra structures"
-    },
-    "pitfalls": [
-      "Using a hash set of visited nodes also works but costs O(n) space - the two-pointer trick is O(1)",
-      "Checking fast == slow before both have moved at least once gives a false positive at the start"
-    ],
-    "solutionCode": "class ListNode:\n    def __init__(self, x):\n        self.val = x\n        self.next = None\n\ndef has_cycle(head: ListNode | None) -> bool:\n    slow, fast = head, head\n    while fast and fast.next:\n        slow = slow.next\n        fast = fast.next.next\n        if slow is fast:\n            return True\n    return False\n",
-    "needsReview": false,
-    "reviewReason": "",
-    "revealStages": [
-      {
-        "label": "Skeleton",
-        "code": "class ListNode:\n    def __init__(self, x):\n        self.val = x\n        self.next = None\n\ndef has_cycle(head: ListNode | None) -> bool:\n    slow, fast = head, head\n    while fast and fast.next:\n        # TODO: move slow one step, fast two steps - if they ever meet, there's a cycle\n        pass\n    return False\n"
-      },
-      {
-        "label": "Check if the pointers meet",
-        "code": "class ListNode:\n    def __init__(self, x):\n        self.val = x\n        self.next = None\n\ndef has_cycle(head: ListNode | None) -> bool:\n    slow, fast = head, head\n    while fast and fast.next:\n        slow = slow.next\n        fast = fast.next.next\n        # TODO: if slow and fast are the same node, a cycle exists\n        pass\n    return False\n"
-      }
-    ],
-    "patterns": [
-      "Linked List"
-    ],
-    "translations": {
-      "javascript": {
-        "code": "class ListNode {\n  constructor(x) {\n    this.val = x;\n    this.next = null;\n  }\n}\n\nfunction hasCycle(head) {\n  let slow = head;\n  let fast = head;\n  while (fast && fast.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n    if (slow === fast) {\n      return true;\n    }\n  }\n  return false;\n}\n",
-        "revealStages": [
-          {
-            "label": "Skeleton",
-            "code": "class ListNode {\n  constructor(x) {\n    this.val = x;\n    this.next = null;\n  }\n}\n\nfunction hasCycle(head) {\n  let slow = head;\n  let fast = head;\n  while (fast && fast.next) {\n    // TODO: move slow one step, fast two steps - if they ever meet, there's a cycle\n  }\n  return false;\n}\n"
-          },
-          {
-            "label": "Check if the pointers meet",
-            "code": "class ListNode {\n  constructor(x) {\n    this.val = x;\n    this.next = null;\n  }\n}\n\nfunction hasCycle(head) {\n  let slow = head;\n  let fast = head;\n  while (fast && fast.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n    // TODO: if slow and fast are the same node, a cycle exists\n  }\n  return false;\n}\n"
           }
         ]
       }
@@ -2498,7 +2498,18 @@
           }
         ]
       }
-    }
+    },
+    "alternateSolutions": [
+      {
+        "tag": "intuitive",
+        "label": "Intuitive (two-pass)",
+        "code": "class TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\ndef is_balanced(root: TreeNode | None) -> bool:\n    # Base case: an empty tree is balanced\n    if not root:\n        return True\n\n    # A completely standard, simple height function (no sentinel trickery)\n    def get_height(node: TreeNode | None) -> int:\n        if not node:\n            return 0\n        return 1 + max(get_height(node.left), get_height(node.right))\n\n    # Check the balance of the current node\n    left_height = get_height(root.left)\n    right_height = get_height(root.right)\n    if abs(left_height - right_height) > 1:\n        return False\n\n    # If the current node is fine, recursively check both subtrees\n    return is_balanced(root.left) and is_balanced(root.right)\n",
+        "complexity": {
+          "time": "O(n^2) worst case (O(n log n) for a balanced tree) - get_height is re-walked from scratch at every node on the way down",
+          "space": "O(h) - recursion stack depth equal to the tree's height"
+        }
+      }
+    ]
   },
   {
     "id": "same-tree",
@@ -3580,104 +3591,6 @@
     }
   },
   {
-    "id": "combination-sum",
-    "title": "Combination Sum",
-    "category": "Backtracking",
-    "difficulty": "Medium",
-    "url": "https://leetcode.com/problems/combination-sum/",
-    "summary": "Given an array of distinct candidate numbers and a target, return all unique combinations where the candidates sum to the target, allowing unlimited reuse of each candidate.",
-    "approachSummary": "Since a candidate can be reused unlimited times, exploring 'take this candidate again or move to the next candidate' at each step, while tracking the remaining target, finds all combinations that sum exactly to it.",
-    "walkthrough": "Recurse with a start index and a remaining target. If remaining hits zero, record the current combination. If remaining goes negative, stop. Otherwise, for each candidate from the start index onward, add it to the current combination, recurse with the same index (allowing reuse) and reduced target, then backtrack.",
-    "complexity": {
-      "time": "O(n^(t/m)) - roughly bounded by target t divided by the smallest candidate m, in the branching factor n",
-      "space": "O(t/m) - recursion depth bounded by how many times the smallest candidate can be used"
-    },
-    "pitfalls": [
-      "Recursing with index i (not i + 1) is what allows reusing the same candidate multiple times - using i + 1 would forbid reuse",
-      "Not sorting candidates first misses an easy pruning opportunity when remaining goes negative"
-    ],
-    "solutionCode": "def combination_sum(candidates: list[int], target: int) -> list[list[int]]:\n    result: list[list[int]] = []\n    current: list[int] = []\n\n    def backtrack(start: int, remaining: int) -> None:\n        if remaining == 0:\n            result.append(current[:])\n            return\n        if remaining < 0:\n            return\n        for i in range(start, len(candidates)):\n            current.append(candidates[i])\n            backtrack(i, remaining - candidates[i])\n            current.pop()\n\n    backtrack(0, target)\n    return result\n",
-    "needsReview": false,
-    "reviewReason": "",
-    "revealStages": [
-      {
-        "label": "Skeleton",
-        "code": "def combination_sum(candidates: list[int], target: int) -> list[list[int]]:\n    result: list[list[int]] = []\n    current: list[int] = []\n\n    def backtrack(start: int, remaining: int) -> None:\n        # TODO: base cases at remaining == 0 (success) or remaining < 0 (dead end)\n        pass\n\n    backtrack(0, target)\n    return result\n"
-      },
-      {
-        "label": "Reuse the same candidate (unbounded)",
-        "code": "def combination_sum(candidates: list[int], target: int) -> list[list[int]]:\n    result: list[list[int]] = []\n    current: list[int] = []\n\n    def backtrack(start: int, remaining: int) -> None:\n        if remaining == 0:\n            result.append(current[:])\n            return\n        if remaining < 0:\n            return\n        for i in range(start, len(candidates)):\n            current.append(candidates[i])\n            # TODO: recurse starting at i again (not i + 1) so this candidate can repeat\n            current.pop()\n\n    backtrack(0, target)\n    return result\n"
-      }
-    ],
-    "patterns": [
-      "Backtracking"
-    ],
-    "translations": {
-      "javascript": {
-        "code": "function combinationSum(candidates, target) {\n  const result = [];\n  const current = [];\n\n  function backtrack(start, remaining) {\n    if (remaining === 0) {\n      result.push([...current]);\n      return;\n    }\n    if (remaining < 0) {\n      return;\n    }\n    for (let i = start; i < candidates.length; i++) {\n      current.push(candidates[i]);\n      backtrack(i, remaining - candidates[i]);\n      current.pop();\n    }\n  }\n\n  backtrack(0, target);\n  return result;\n}\n",
-        "revealStages": [
-          {
-            "label": "Skeleton",
-            "code": "function combinationSum(candidates, target) {\n  const result = [];\n  const current = [];\n\n  function backtrack(start, remaining) {\n    // TODO: base cases at remaining === 0 (success) or remaining < 0 (dead end)\n  }\n\n  backtrack(0, target);\n  return result;\n}\n"
-          },
-          {
-            "label": "Reuse the same candidate (unbounded)",
-            "code": "function combinationSum(candidates, target) {\n  const result = [];\n  const current = [];\n\n  function backtrack(start, remaining) {\n    if (remaining === 0) {\n      result.push([...current]);\n      return;\n    }\n    if (remaining < 0) {\n      return;\n    }\n    for (let i = start; i < candidates.length; i++) {\n      current.push(candidates[i]);\n      // TODO: recurse starting at i again (not i + 1) so this candidate can repeat\n      current.pop();\n    }\n  }\n\n  backtrack(0, target);\n  return result;\n}\n"
-          }
-        ]
-      }
-    }
-  },
-  {
-    "id": "permutations",
-    "title": "Permutations",
-    "category": "Backtracking",
-    "difficulty": "Medium",
-    "url": "https://leetcode.com/problems/permutations/",
-    "summary": "Given an array of distinct integers, return all possible permutations.",
-    "approachSummary": "Building a permutation one position at a time, choosing from whatever elements haven't been used yet, and backtracking after each choice enumerates every ordering.",
-    "walkthrough": "Recurse with a current partial permutation and a set (or boolean array) of used indices. If the permutation is full length, record it. Otherwise try each unused element, mark it used, append it, recurse, then unmark and remove it (backtrack).",
-    "complexity": {
-      "time": "O(n * n!) - n! permutations, each taking O(n) to copy into the result",
-      "space": "O(n) - recursion depth plus the used-tracking structure"
-    },
-    "pitfalls": [
-      "Swapping elements in place is a faster alternative to a used-set but is easier to get wrong with the swap-back step",
-      "Forgetting to copy the current permutation when appending to results shares a mutable reference"
-    ],
-    "solutionCode": "def permute(nums: list[int]) -> list[list[int]]:\n    result: list[list[int]] = []\n    current: list[int] = []\n    used = [False] * len(nums)\n\n    def backtrack() -> None:\n        if len(current) == len(nums):\n            result.append(current[:])\n            return\n        for i, n in enumerate(nums):\n            if used[i]:\n                continue\n            used[i] = True\n            current.append(n)\n            backtrack()\n            current.pop()\n            used[i] = False\n\n    backtrack()\n    return result\n",
-    "needsReview": false,
-    "reviewReason": "",
-    "revealStages": [
-      {
-        "label": "Skeleton",
-        "code": "def permute(nums: list[int]) -> list[list[int]]:\n    result: list[list[int]] = []\n    current: list[int] = []\n    used = [False] * len(nums)\n\n    def backtrack() -> None:\n        # TODO: base case when current is full length, otherwise try every unused value\n        pass\n\n    backtrack()\n    return result\n"
-      },
-      {
-        "label": "Try every unused value at each position",
-        "code": "def permute(nums: list[int]) -> list[list[int]]:\n    result: list[list[int]] = []\n    current: list[int] = []\n    used = [False] * len(nums)\n\n    def backtrack() -> None:\n        if len(current) == len(nums):\n            result.append(current[:])\n            return\n        for i, n in enumerate(nums):\n            if used[i]:\n                continue\n            # TODO: mark used[i], append n, recurse, then undo both (backtrack)\n            pass\n\n    backtrack()\n    return result\n"
-      }
-    ],
-    "patterns": [
-      "Backtracking"
-    ],
-    "translations": {
-      "javascript": {
-        "code": "function permute(nums) {\n  const result = [];\n  const current = [];\n  const used = new Array(nums.length).fill(false);\n\n  function backtrack() {\n    if (current.length === nums.length) {\n      result.push([...current]);\n      return;\n    }\n    for (let i = 0; i < nums.length; i++) {\n      if (used[i]) {\n        continue;\n      }\n      used[i] = true;\n      current.push(nums[i]);\n      backtrack();\n      current.pop();\n      used[i] = false;\n    }\n  }\n\n  backtrack();\n  return result;\n}\n",
-        "revealStages": [
-          {
-            "label": "Skeleton",
-            "code": "function permute(nums) {\n  const result = [];\n  const current = [];\n  const used = new Array(nums.length).fill(false);\n\n  function backtrack() {\n    // TODO: base case when current is full length, otherwise try every unused value\n  }\n\n  backtrack();\n  return result;\n}\n"
-          },
-          {
-            "label": "Try every unused value at each position",
-            "code": "function permute(nums) {\n  const result = [];\n  const current = [];\n  const used = new Array(nums.length).fill(false);\n\n  function backtrack() {\n    if (current.length === nums.length) {\n      result.push([...current]);\n      return;\n    }\n    for (let i = 0; i < nums.length; i++) {\n      if (used[i]) {\n        continue;\n      }\n      // TODO: mark used[i], push nums[i], recurse, then undo both (backtrack)\n    }\n  }\n\n  backtrack();\n  return result;\n}\n"
-          }
-        ]
-      }
-    }
-  },
-  {
     "id": "subsets-ii",
     "title": "Subsets II",
     "category": "Backtracking",
@@ -3727,6 +3640,55 @@
     }
   },
   {
+    "id": "combination-sum",
+    "title": "Combination Sum",
+    "category": "Backtracking",
+    "difficulty": "Medium",
+    "url": "https://leetcode.com/problems/combination-sum/",
+    "summary": "Given an array of distinct candidate numbers and a target, return all unique combinations where the candidates sum to the target, allowing unlimited reuse of each candidate.",
+    "approachSummary": "Since a candidate can be reused unlimited times, exploring 'take this candidate again or move to the next candidate' at each step, while tracking the remaining target, finds all combinations that sum exactly to it.",
+    "walkthrough": "Recurse with a start index and a remaining target. If remaining hits zero, record the current combination. If remaining goes negative, stop. Otherwise, for each candidate from the start index onward, add it to the current combination, recurse with the same index (allowing reuse) and reduced target, then backtrack.",
+    "complexity": {
+      "time": "O(n^(t/m)) - roughly bounded by target t divided by the smallest candidate m, in the branching factor n",
+      "space": "O(t/m) - recursion depth bounded by how many times the smallest candidate can be used"
+    },
+    "pitfalls": [
+      "Recursing with index i (not i + 1) is what allows reusing the same candidate multiple times - using i + 1 would forbid reuse",
+      "Not sorting candidates first misses an easy pruning opportunity when remaining goes negative"
+    ],
+    "solutionCode": "def combination_sum(candidates: list[int], target: int) -> list[list[int]]:\n    result: list[list[int]] = []\n    current: list[int] = []\n\n    def backtrack(start: int, remaining: int) -> None:\n        if remaining == 0:\n            result.append(current[:])\n            return\n        if remaining < 0:\n            return\n        for i in range(start, len(candidates)):\n            current.append(candidates[i])\n            backtrack(i, remaining - candidates[i])\n            current.pop()\n\n    backtrack(0, target)\n    return result\n",
+    "needsReview": false,
+    "reviewReason": "",
+    "revealStages": [
+      {
+        "label": "Skeleton",
+        "code": "def combination_sum(candidates: list[int], target: int) -> list[list[int]]:\n    result: list[list[int]] = []\n    current: list[int] = []\n\n    def backtrack(start: int, remaining: int) -> None:\n        # TODO: base cases at remaining == 0 (success) or remaining < 0 (dead end)\n        pass\n\n    backtrack(0, target)\n    return result\n"
+      },
+      {
+        "label": "Reuse the same candidate (unbounded)",
+        "code": "def combination_sum(candidates: list[int], target: int) -> list[list[int]]:\n    result: list[list[int]] = []\n    current: list[int] = []\n\n    def backtrack(start: int, remaining: int) -> None:\n        if remaining == 0:\n            result.append(current[:])\n            return\n        if remaining < 0:\n            return\n        for i in range(start, len(candidates)):\n            current.append(candidates[i])\n            # TODO: recurse starting at i again (not i + 1) so this candidate can repeat\n            current.pop()\n\n    backtrack(0, target)\n    return result\n"
+      }
+    ],
+    "patterns": [
+      "Backtracking"
+    ],
+    "translations": {
+      "javascript": {
+        "code": "function combinationSum(candidates, target) {\n  const result = [];\n  const current = [];\n\n  function backtrack(start, remaining) {\n    if (remaining === 0) {\n      result.push([...current]);\n      return;\n    }\n    if (remaining < 0) {\n      return;\n    }\n    for (let i = start; i < candidates.length; i++) {\n      current.push(candidates[i]);\n      backtrack(i, remaining - candidates[i]);\n      current.pop();\n    }\n  }\n\n  backtrack(0, target);\n  return result;\n}\n",
+        "revealStages": [
+          {
+            "label": "Skeleton",
+            "code": "function combinationSum(candidates, target) {\n  const result = [];\n  const current = [];\n\n  function backtrack(start, remaining) {\n    // TODO: base cases at remaining === 0 (success) or remaining < 0 (dead end)\n  }\n\n  backtrack(0, target);\n  return result;\n}\n"
+          },
+          {
+            "label": "Reuse the same candidate (unbounded)",
+            "code": "function combinationSum(candidates, target) {\n  const result = [];\n  const current = [];\n\n  function backtrack(start, remaining) {\n    if (remaining === 0) {\n      result.push([...current]);\n      return;\n    }\n    if (remaining < 0) {\n      return;\n    }\n    for (let i = start; i < candidates.length; i++) {\n      current.push(candidates[i]);\n      // TODO: recurse starting at i again (not i + 1) so this candidate can repeat\n      current.pop();\n    }\n  }\n\n  backtrack(0, target);\n  return result;\n}\n"
+          }
+        ]
+      }
+    }
+  },
+  {
     "id": "combination-sum-ii",
     "title": "Combination Sum II",
     "category": "Backtracking",
@@ -3770,6 +3732,55 @@
           {
             "label": "Skip duplicates, prune, recurse past i",
             "code": "function combinationSum2(candidates, target) {\n  const sorted = [...candidates].sort((a, b) => a - b);\n  const result = [];\n  const current = [];\n\n  function backtrack(start, remaining) {\n    if (remaining === 0) {\n      result.push([...current]);\n      return;\n    }\n    for (let i = start; i < sorted.length; i++) {\n      if (i > start && sorted[i] === sorted[i - 1]) {\n        continue;\n      }\n      if (sorted[i] > remaining) {\n        break;\n      }\n      // TODO: include sorted[i], recurse from i + 1 (not i - no reuse), then undo\n    }\n  }\n\n  backtrack(0, target);\n  return result;\n}\n"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "permutations",
+    "title": "Permutations",
+    "category": "Backtracking",
+    "difficulty": "Medium",
+    "url": "https://leetcode.com/problems/permutations/",
+    "summary": "Given an array of distinct integers, return all possible permutations.",
+    "approachSummary": "Building a permutation one position at a time, choosing from whatever elements haven't been used yet, and backtracking after each choice enumerates every ordering.",
+    "walkthrough": "Recurse with a current partial permutation and a set (or boolean array) of used indices. If the permutation is full length, record it. Otherwise try each unused element, mark it used, append it, recurse, then unmark and remove it (backtrack).",
+    "complexity": {
+      "time": "O(n * n!) - n! permutations, each taking O(n) to copy into the result",
+      "space": "O(n) - recursion depth plus the used-tracking structure"
+    },
+    "pitfalls": [
+      "Swapping elements in place is a faster alternative to a used-set but is easier to get wrong with the swap-back step",
+      "Forgetting to copy the current permutation when appending to results shares a mutable reference"
+    ],
+    "solutionCode": "def permute(nums: list[int]) -> list[list[int]]:\n    result: list[list[int]] = []\n    current: list[int] = []\n    used = [False] * len(nums)\n\n    def backtrack() -> None:\n        if len(current) == len(nums):\n            result.append(current[:])\n            return\n        for i, n in enumerate(nums):\n            if used[i]:\n                continue\n            used[i] = True\n            current.append(n)\n            backtrack()\n            current.pop()\n            used[i] = False\n\n    backtrack()\n    return result\n",
+    "needsReview": false,
+    "reviewReason": "",
+    "revealStages": [
+      {
+        "label": "Skeleton",
+        "code": "def permute(nums: list[int]) -> list[list[int]]:\n    result: list[list[int]] = []\n    current: list[int] = []\n    used = [False] * len(nums)\n\n    def backtrack() -> None:\n        # TODO: base case when current is full length, otherwise try every unused value\n        pass\n\n    backtrack()\n    return result\n"
+      },
+      {
+        "label": "Try every unused value at each position",
+        "code": "def permute(nums: list[int]) -> list[list[int]]:\n    result: list[list[int]] = []\n    current: list[int] = []\n    used = [False] * len(nums)\n\n    def backtrack() -> None:\n        if len(current) == len(nums):\n            result.append(current[:])\n            return\n        for i, n in enumerate(nums):\n            if used[i]:\n                continue\n            # TODO: mark used[i], append n, recurse, then undo both (backtrack)\n            pass\n\n    backtrack()\n    return result\n"
+      }
+    ],
+    "patterns": [
+      "Backtracking"
+    ],
+    "translations": {
+      "javascript": {
+        "code": "function permute(nums) {\n  const result = [];\n  const current = [];\n  const used = new Array(nums.length).fill(false);\n\n  function backtrack() {\n    if (current.length === nums.length) {\n      result.push([...current]);\n      return;\n    }\n    for (let i = 0; i < nums.length; i++) {\n      if (used[i]) {\n        continue;\n      }\n      used[i] = true;\n      current.push(nums[i]);\n      backtrack();\n      current.pop();\n      used[i] = false;\n    }\n  }\n\n  backtrack();\n  return result;\n}\n",
+        "revealStages": [
+          {
+            "label": "Skeleton",
+            "code": "function permute(nums) {\n  const result = [];\n  const current = [];\n  const used = new Array(nums.length).fill(false);\n\n  function backtrack() {\n    // TODO: base case when current is full length, otherwise try every unused value\n  }\n\n  backtrack();\n  return result;\n}\n"
+          },
+          {
+            "label": "Try every unused value at each position",
+            "code": "function permute(nums) {\n  const result = [];\n  const current = [];\n  const used = new Array(nums.length).fill(false);\n\n  function backtrack() {\n    if (current.length === nums.length) {\n      result.push([...current]);\n      return;\n    }\n    for (let i = 0; i < nums.length; i++) {\n      if (used[i]) {\n        continue;\n      }\n      // TODO: mark used[i], push nums[i], recurse, then undo both (backtrack)\n    }\n  }\n\n  backtrack();\n  return result;\n}\n"
           }
         ]
       }
@@ -4609,55 +4620,6 @@
     }
   },
   {
-    "id": "reconstruct-itinerary",
-    "title": "Reconstruct Itinerary",
-    "category": "Advanced Graphs",
-    "difficulty": "Hard",
-    "url": "https://leetcode.com/problems/reconstruct-itinerary/",
-    "summary": "Given a list of airline tickets as [from, to] pairs, reconstruct the itinerary in order starting from 'JFK' that uses every ticket exactly once.",
-    "approachSummary": "Finding an itinerary using every ticket exactly once is an Eulerian path problem, solvable by greedily following the lexicographically smallest unused destination and backtracking (post-order) whenever a dead end is hit, which produces the route in reverse.",
-    "walkthrough": "Build an adjacency map from airport to a sorted (or min-heap) list of destinations. DFS from 'JFK', always visiting the lexicographically smallest unused destination first by removing it from the list as it's used. When a node has no more outgoing tickets, append it to the route (post-order). Reverse the final route to get the itinerary in visiting order.",
-    "complexity": {
-      "time": "O(e log e) - e tickets, sorting or heap operations per edge",
-      "space": "O(e) - the adjacency map holding all tickets"
-    },
-    "pitfalls": [
-      "A straightforward greedy without backtracking fails on itineraries that require revisiting a 'used up' path later - Hierholzer's post-order construction handles this correctly",
-      "Removing a destination from the adjacency list as it's used (rather than a separate visited set) is what allows using each ticket exactly once, including duplicate tickets"
-    ],
-    "solutionCode": "from collections import defaultdict\nimport heapq\n\ndef find_itinerary(tickets: list[list[str]]) -> list[str]:\n    graph = defaultdict(list)\n    for src, dst in tickets:\n        heapq.heappush(graph[src], dst)\n    route: list[str] = []\n\n    def visit(airport: str) -> None:\n        while graph[airport]:\n            visit(heapq.heappop(graph[airport]))\n        route.append(airport)\n\n    visit('JFK')\n    return route[::-1]\n",
-    "needsReview": false,
-    "reviewReason": "",
-    "revealStages": [
-      {
-        "label": "Skeleton",
-        "code": "from collections import defaultdict\nimport heapq\n\ndef find_itinerary(tickets: list[list[str]]) -> list[str]:\n    graph = defaultdict(list)\n    for src, dst in tickets:\n        heapq.heappush(graph[src], dst)\n    route: list[str] = []\n\n    def visit(airport: str) -> None:\n        # TODO: Hierholzer's algorithm - exhaust every outgoing ticket (smallest first) before backtracking\n        pass\n\n    visit('JFK')\n    return route[::-1]\n"
-      },
-      {
-        "label": "Hierholzer's algorithm: exhaust edges, then record",
-        "code": "from collections import defaultdict\nimport heapq\n\ndef find_itinerary(tickets: list[list[str]]) -> list[str]:\n    graph = defaultdict(list)\n    for src, dst in tickets:\n        heapq.heappush(graph[src], dst)\n    route: list[str] = []\n\n    def visit(airport: str) -> None:\n        while graph[airport]:\n            # TODO: pop the lexicographically smallest destination and recurse into it\n            pass\n        route.append(airport)\n\n    visit('JFK')\n    return route[::-1]\n"
-      }
-    ],
-    "patterns": [
-      "Advanced Graphs"
-    ],
-    "translations": {
-      "javascript": {
-        "code": "class MinHeap {\n  constructor(compare) {\n    this.data = [];\n    this.compare = compare;\n  }\n\n  size() {\n    return this.data.length;\n  }\n\n  push(value) {\n    this.data.push(value);\n    let i = this.data.length - 1;\n    while (i > 0) {\n      const parent = (i - 1) >> 1;\n      if (this.compare(this.data[i], this.data[parent]) >= 0) {\n        break;\n      }\n      [this.data[i], this.data[parent]] = [this.data[parent], this.data[i]];\n      i = parent;\n    }\n  }\n\n  pop() {\n    const top = this.data[0];\n    const last = this.data.pop();\n    if (this.data.length > 0) {\n      this.data[0] = last;\n      let i = 0;\n      while (true) {\n        const left = 2 * i + 1;\n        const right = 2 * i + 2;\n        let smallest = i;\n        if (left < this.data.length && this.compare(this.data[left], this.data[smallest]) < 0) {\n          smallest = left;\n        }\n        if (right < this.data.length && this.compare(this.data[right], this.data[smallest]) < 0) {\n          smallest = right;\n        }\n        if (smallest === i) {\n          break;\n        }\n        [this.data[i], this.data[smallest]] = [this.data[smallest], this.data[i]];\n        i = smallest;\n      }\n    }\n    return top;\n  }\n}\n\nfunction findItinerary(tickets) {\n  const graph = new Map();\n  for (const [src, dst] of tickets) {\n    if (!graph.has(src)) {\n      graph.set(src, new MinHeap((a, b) => (a < b ? -1 : a > b ? 1 : 0)));\n    }\n    graph.get(src).push(dst);\n  }\n  const route = [];\n\n  function visit(airport) {\n    const heap = graph.get(airport);\n    while (heap && heap.size() > 0) {\n      visit(heap.pop());\n    }\n    route.push(airport);\n  }\n\n  visit('JFK');\n  return route.reverse();\n}\n",
-        "revealStages": [
-          {
-            "label": "Skeleton",
-            "code": "class MinHeap {\n  constructor(compare) {\n    this.data = [];\n    this.compare = compare;\n  }\n\n  size() {\n    return this.data.length;\n  }\n\n  push(value) {\n    this.data.push(value);\n    let i = this.data.length - 1;\n    while (i > 0) {\n      const parent = (i - 1) >> 1;\n      if (this.compare(this.data[i], this.data[parent]) >= 0) {\n        break;\n      }\n      [this.data[i], this.data[parent]] = [this.data[parent], this.data[i]];\n      i = parent;\n    }\n  }\n\n  pop() {\n    const top = this.data[0];\n    const last = this.data.pop();\n    if (this.data.length > 0) {\n      this.data[0] = last;\n      let i = 0;\n      while (true) {\n        const left = 2 * i + 1;\n        const right = 2 * i + 2;\n        let smallest = i;\n        if (left < this.data.length && this.compare(this.data[left], this.data[smallest]) < 0) {\n          smallest = left;\n        }\n        if (right < this.data.length && this.compare(this.data[right], this.data[smallest]) < 0) {\n          smallest = right;\n        }\n        if (smallest === i) {\n          break;\n        }\n        [this.data[i], this.data[smallest]] = [this.data[smallest], this.data[i]];\n        i = smallest;\n      }\n    }\n    return top;\n  }\n}\n\nfunction findItinerary(tickets) {\n  const graph = new Map();\n  for (const [src, dst] of tickets) {\n    if (!graph.has(src)) {\n      graph.set(src, new MinHeap((a, b) => (a < b ? -1 : a > b ? 1 : 0)));\n    }\n    graph.get(src).push(dst);\n  }\n  const route = [];\n\n  function visit(airport) {\n    // TODO: Hierholzer's algorithm - exhaust every outgoing ticket (smallest first) before backtracking\n  }\n\n  visit('JFK');\n  return route.reverse();\n}\n"
-          },
-          {
-            "label": "Hierholzer's algorithm: exhaust edges, then record",
-            "code": "class MinHeap {\n  constructor(compare) {\n    this.data = [];\n    this.compare = compare;\n  }\n\n  size() {\n    return this.data.length;\n  }\n\n  push(value) {\n    this.data.push(value);\n    let i = this.data.length - 1;\n    while (i > 0) {\n      const parent = (i - 1) >> 1;\n      if (this.compare(this.data[i], this.data[parent]) >= 0) {\n        break;\n      }\n      [this.data[i], this.data[parent]] = [this.data[parent], this.data[i]];\n      i = parent;\n    }\n  }\n\n  pop() {\n    const top = this.data[0];\n    const last = this.data.pop();\n    if (this.data.length > 0) {\n      this.data[0] = last;\n      let i = 0;\n      while (true) {\n        const left = 2 * i + 1;\n        const right = 2 * i + 2;\n        let smallest = i;\n        if (left < this.data.length && this.compare(this.data[left], this.data[smallest]) < 0) {\n          smallest = left;\n        }\n        if (right < this.data.length && this.compare(this.data[right], this.data[smallest]) < 0) {\n          smallest = right;\n        }\n        if (smallest === i) {\n          break;\n        }\n        [this.data[i], this.data[smallest]] = [this.data[smallest], this.data[i]];\n        i = smallest;\n      }\n    }\n    return top;\n  }\n}\n\nfunction findItinerary(tickets) {\n  const graph = new Map();\n  for (const [src, dst] of tickets) {\n    if (!graph.has(src)) {\n      graph.set(src, new MinHeap((a, b) => (a < b ? -1 : a > b ? 1 : 0)));\n    }\n    graph.get(src).push(dst);\n  }\n  const route = [];\n\n  function visit(airport) {\n    const heap = graph.get(airport);\n    while (heap && heap.size() > 0) {\n      // TODO: pop the lexicographically smallest destination and recurse into it\n    }\n    route.push(airport);\n  }\n\n  visit('JFK');\n  return route.reverse();\n}\n"
-          }
-        ]
-      }
-    }
-  },
-  {
     "id": "min-cost-to-connect-all-points",
     "title": "Min Cost to Connect all Points",
     "category": "Advanced Graphs",
@@ -4750,6 +4712,104 @@
           {
             "label": "Relax edges from the popped node",
             "code": "class MinHeap {\n  constructor(compare) {\n    this.data = [];\n    this.compare = compare;\n  }\n\n  size() {\n    return this.data.length;\n  }\n\n  push(value) {\n    this.data.push(value);\n    let i = this.data.length - 1;\n    while (i > 0) {\n      const parent = (i - 1) >> 1;\n      if (this.compare(this.data[i], this.data[parent]) >= 0) {\n        break;\n      }\n      [this.data[i], this.data[parent]] = [this.data[parent], this.data[i]];\n      i = parent;\n    }\n  }\n\n  pop() {\n    const top = this.data[0];\n    const last = this.data.pop();\n    if (this.data.length > 0) {\n      this.data[0] = last;\n      let i = 0;\n      while (true) {\n        const left = 2 * i + 1;\n        const right = 2 * i + 2;\n        let smallest = i;\n        if (left < this.data.length && this.compare(this.data[left], this.data[smallest]) < 0) {\n          smallest = left;\n        }\n        if (right < this.data.length && this.compare(this.data[right], this.data[smallest]) < 0) {\n          smallest = right;\n        }\n        if (smallest === i) {\n          break;\n        }\n        [this.data[i], this.data[smallest]] = [this.data[smallest], this.data[i]];\n        i = smallest;\n      }\n    }\n    return top;\n  }\n}\n\nfunction networkDelayTime(times, n, k) {\n  const graph = new Map();\n  for (const [u, v, w] of times) {\n    if (!graph.has(u)) {\n      graph.set(u, []);\n    }\n    graph.get(u).push([v, w]);\n  }\n  const dist = new Map();\n  const heap = new MinHeap((a, b) => a[0] - b[0]);\n  heap.push([0, k]);\n  while (heap.size() > 0) {\n    const [d, node] = heap.pop();\n    if (dist.has(node)) {\n      continue;\n    }\n    dist.set(node, d);\n    // TODO: push each unvisited neighbor with its accumulated distance\n  }\n  return dist.size === n ? Math.max(...dist.values()) : -1;\n}\n"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "cheapest-flights-within-k-stops",
+    "title": "Cheapest Flights with K Stops",
+    "category": "Advanced Graphs",
+    "difficulty": "Medium",
+    "url": "https://leetcode.com/problems/cheapest-flights-within-k-stops/",
+    "summary": "Given flights with prices between cities, find the cheapest price from a source to a destination using at most k stops.",
+    "approachSummary": "Because the number of allowed stops caps the number of edges usable in the path, a Bellman-Ford relaxation run for exactly k+1 rounds finds the cheapest path using at most k+1 edges, which plain Dijkstra's doesn't naturally bound.",
+    "walkthrough": "Initialize distances with the source at 0 and everything else infinity. Repeat k+1 times: take a snapshot of the current distances, and for every edge (u, v, cost), if distances[u] (from the snapshot) plus cost improves v's distance, update it. Using a snapshot each round ensures each round only adds one more edge/stop to any path.",
+    "complexity": {
+      "time": "O(k * e) - k+1 rounds, each relaxing all e edges",
+      "space": "O(v) - the distances array (times two for the snapshot)"
+    },
+    "pitfalls": [
+      "Dijkstra's algorithm doesn't respect the stop-count limit naturally since it always expands the globally cheapest node next, not bounded by hops",
+      "Updating distances in place during a round (instead of from a snapshot) lets a single round chain multiple edges together, violating the stop limit"
+    ],
+    "solutionCode": "def find_cheapest_price(n: int, flights: list[list[int]], src: int, dst: int, k: int) -> int:\n    dist = [float('inf')] * n\n    dist[src] = 0\n    for _ in range(k + 1):\n        new_dist = dist[:]\n        for u, v, cost in flights:\n            if dist[u] != float('inf') and dist[u] + cost < new_dist[v]:\n                new_dist[v] = dist[u] + cost\n        dist = new_dist\n    return -1 if dist[dst] == float('inf') else int(dist[dst])\n",
+    "needsReview": false,
+    "reviewReason": "",
+    "revealStages": [
+      {
+        "label": "Skeleton",
+        "code": "def find_cheapest_price(n: int, flights: list[list[int]], src: int, dst: int, k: int) -> int:\n    dist = [float('inf')] * n\n    dist[src] = 0\n    # TODO: Bellman-Ford limited to k+1 rounds of relaxation (k stops = k+1 edges)\n    return -1 if dist[dst] == float('inf') else int(dist[dst])\n"
+      },
+      {
+        "label": "Relax edges for exactly k+1 rounds",
+        "code": "def find_cheapest_price(n: int, flights: list[list[int]], src: int, dst: int, k: int) -> int:\n    dist = [float('inf')] * n\n    dist[src] = 0\n    for _ in range(k + 1):\n        new_dist = dist[:]\n        for u, v, cost in flights:\n            # TODO: relax edge u->v using THIS round's dist, writing into new_dist\n            pass\n        dist = new_dist\n    return -1 if dist[dst] == float('inf') else int(dist[dst])\n"
+      }
+    ],
+    "patterns": [
+      "Advanced Graphs"
+    ],
+    "translations": {
+      "javascript": {
+        "code": "function findCheapestPrice(n, flights, src, dst, k) {\n  let dist = new Array(n).fill(Infinity);\n  dist[src] = 0;\n  for (let round = 0; round < k + 1; round++) {\n    const newDist = [...dist];\n    for (const [u, v, cost] of flights) {\n      if (dist[u] !== Infinity && dist[u] + cost < newDist[v]) {\n        newDist[v] = dist[u] + cost;\n      }\n    }\n    dist = newDist;\n  }\n  return dist[dst] === Infinity ? -1 : dist[dst];\n}\n",
+        "revealStages": [
+          {
+            "label": "Skeleton",
+            "code": "function findCheapestPrice(n, flights, src, dst, k) {\n  let dist = new Array(n).fill(Infinity);\n  dist[src] = 0;\n  // TODO: Bellman-Ford limited to k+1 rounds of relaxation (k stops = k+1 edges)\n  return dist[dst] === Infinity ? -1 : dist[dst];\n}\n"
+          },
+          {
+            "label": "Relax edges for exactly k+1 rounds",
+            "code": "function findCheapestPrice(n, flights, src, dst, k) {\n  let dist = new Array(n).fill(Infinity);\n  dist[src] = 0;\n  for (let round = 0; round < k + 1; round++) {\n    const newDist = [...dist];\n    for (const [u, v, cost] of flights) {\n      // TODO: relax edge u->v using THIS round's dist, writing into newDist\n    }\n    dist = newDist;\n  }\n  return dist[dst] === Infinity ? -1 : dist[dst];\n}\n"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "reconstruct-itinerary",
+    "title": "Reconstruct Itinerary",
+    "category": "Advanced Graphs",
+    "difficulty": "Hard",
+    "url": "https://leetcode.com/problems/reconstruct-itinerary/",
+    "summary": "Given a list of airline tickets as [from, to] pairs, reconstruct the itinerary in order starting from 'JFK' that uses every ticket exactly once.",
+    "approachSummary": "Finding an itinerary using every ticket exactly once is an Eulerian path problem, solvable by greedily following the lexicographically smallest unused destination and backtracking (post-order) whenever a dead end is hit, which produces the route in reverse.",
+    "walkthrough": "Build an adjacency map from airport to a sorted (or min-heap) list of destinations. DFS from 'JFK', always visiting the lexicographically smallest unused destination first by removing it from the list as it's used. When a node has no more outgoing tickets, append it to the route (post-order). Reverse the final route to get the itinerary in visiting order.",
+    "complexity": {
+      "time": "O(e log e) - e tickets, sorting or heap operations per edge",
+      "space": "O(e) - the adjacency map holding all tickets"
+    },
+    "pitfalls": [
+      "A straightforward greedy without backtracking fails on itineraries that require revisiting a 'used up' path later - Hierholzer's post-order construction handles this correctly",
+      "Removing a destination from the adjacency list as it's used (rather than a separate visited set) is what allows using each ticket exactly once, including duplicate tickets"
+    ],
+    "solutionCode": "from collections import defaultdict\nimport heapq\n\ndef find_itinerary(tickets: list[list[str]]) -> list[str]:\n    graph = defaultdict(list)\n    for src, dst in tickets:\n        heapq.heappush(graph[src], dst)\n    route: list[str] = []\n\n    def visit(airport: str) -> None:\n        while graph[airport]:\n            visit(heapq.heappop(graph[airport]))\n        route.append(airport)\n\n    visit('JFK')\n    return route[::-1]\n",
+    "needsReview": false,
+    "reviewReason": "",
+    "revealStages": [
+      {
+        "label": "Skeleton",
+        "code": "from collections import defaultdict\nimport heapq\n\ndef find_itinerary(tickets: list[list[str]]) -> list[str]:\n    graph = defaultdict(list)\n    for src, dst in tickets:\n        heapq.heappush(graph[src], dst)\n    route: list[str] = []\n\n    def visit(airport: str) -> None:\n        # TODO: Hierholzer's algorithm - exhaust every outgoing ticket (smallest first) before backtracking\n        pass\n\n    visit('JFK')\n    return route[::-1]\n"
+      },
+      {
+        "label": "Hierholzer's algorithm: exhaust edges, then record",
+        "code": "from collections import defaultdict\nimport heapq\n\ndef find_itinerary(tickets: list[list[str]]) -> list[str]:\n    graph = defaultdict(list)\n    for src, dst in tickets:\n        heapq.heappush(graph[src], dst)\n    route: list[str] = []\n\n    def visit(airport: str) -> None:\n        while graph[airport]:\n            # TODO: pop the lexicographically smallest destination and recurse into it\n            pass\n        route.append(airport)\n\n    visit('JFK')\n    return route[::-1]\n"
+      }
+    ],
+    "patterns": [
+      "Advanced Graphs"
+    ],
+    "translations": {
+      "javascript": {
+        "code": "class MinHeap {\n  constructor(compare) {\n    this.data = [];\n    this.compare = compare;\n  }\n\n  size() {\n    return this.data.length;\n  }\n\n  push(value) {\n    this.data.push(value);\n    let i = this.data.length - 1;\n    while (i > 0) {\n      const parent = (i - 1) >> 1;\n      if (this.compare(this.data[i], this.data[parent]) >= 0) {\n        break;\n      }\n      [this.data[i], this.data[parent]] = [this.data[parent], this.data[i]];\n      i = parent;\n    }\n  }\n\n  pop() {\n    const top = this.data[0];\n    const last = this.data.pop();\n    if (this.data.length > 0) {\n      this.data[0] = last;\n      let i = 0;\n      while (true) {\n        const left = 2 * i + 1;\n        const right = 2 * i + 2;\n        let smallest = i;\n        if (left < this.data.length && this.compare(this.data[left], this.data[smallest]) < 0) {\n          smallest = left;\n        }\n        if (right < this.data.length && this.compare(this.data[right], this.data[smallest]) < 0) {\n          smallest = right;\n        }\n        if (smallest === i) {\n          break;\n        }\n        [this.data[i], this.data[smallest]] = [this.data[smallest], this.data[i]];\n        i = smallest;\n      }\n    }\n    return top;\n  }\n}\n\nfunction findItinerary(tickets) {\n  const graph = new Map();\n  for (const [src, dst] of tickets) {\n    if (!graph.has(src)) {\n      graph.set(src, new MinHeap((a, b) => (a < b ? -1 : a > b ? 1 : 0)));\n    }\n    graph.get(src).push(dst);\n  }\n  const route = [];\n\n  function visit(airport) {\n    const heap = graph.get(airport);\n    while (heap && heap.size() > 0) {\n      visit(heap.pop());\n    }\n    route.push(airport);\n  }\n\n  visit('JFK');\n  return route.reverse();\n}\n",
+        "revealStages": [
+          {
+            "label": "Skeleton",
+            "code": "class MinHeap {\n  constructor(compare) {\n    this.data = [];\n    this.compare = compare;\n  }\n\n  size() {\n    return this.data.length;\n  }\n\n  push(value) {\n    this.data.push(value);\n    let i = this.data.length - 1;\n    while (i > 0) {\n      const parent = (i - 1) >> 1;\n      if (this.compare(this.data[i], this.data[parent]) >= 0) {\n        break;\n      }\n      [this.data[i], this.data[parent]] = [this.data[parent], this.data[i]];\n      i = parent;\n    }\n  }\n\n  pop() {\n    const top = this.data[0];\n    const last = this.data.pop();\n    if (this.data.length > 0) {\n      this.data[0] = last;\n      let i = 0;\n      while (true) {\n        const left = 2 * i + 1;\n        const right = 2 * i + 2;\n        let smallest = i;\n        if (left < this.data.length && this.compare(this.data[left], this.data[smallest]) < 0) {\n          smallest = left;\n        }\n        if (right < this.data.length && this.compare(this.data[right], this.data[smallest]) < 0) {\n          smallest = right;\n        }\n        if (smallest === i) {\n          break;\n        }\n        [this.data[i], this.data[smallest]] = [this.data[smallest], this.data[i]];\n        i = smallest;\n      }\n    }\n    return top;\n  }\n}\n\nfunction findItinerary(tickets) {\n  const graph = new Map();\n  for (const [src, dst] of tickets) {\n    if (!graph.has(src)) {\n      graph.set(src, new MinHeap((a, b) => (a < b ? -1 : a > b ? 1 : 0)));\n    }\n    graph.get(src).push(dst);\n  }\n  const route = [];\n\n  function visit(airport) {\n    // TODO: Hierholzer's algorithm - exhaust every outgoing ticket (smallest first) before backtracking\n  }\n\n  visit('JFK');\n  return route.reverse();\n}\n"
+          },
+          {
+            "label": "Hierholzer's algorithm: exhaust edges, then record",
+            "code": "class MinHeap {\n  constructor(compare) {\n    this.data = [];\n    this.compare = compare;\n  }\n\n  size() {\n    return this.data.length;\n  }\n\n  push(value) {\n    this.data.push(value);\n    let i = this.data.length - 1;\n    while (i > 0) {\n      const parent = (i - 1) >> 1;\n      if (this.compare(this.data[i], this.data[parent]) >= 0) {\n        break;\n      }\n      [this.data[i], this.data[parent]] = [this.data[parent], this.data[i]];\n      i = parent;\n    }\n  }\n\n  pop() {\n    const top = this.data[0];\n    const last = this.data.pop();\n    if (this.data.length > 0) {\n      this.data[0] = last;\n      let i = 0;\n      while (true) {\n        const left = 2 * i + 1;\n        const right = 2 * i + 2;\n        let smallest = i;\n        if (left < this.data.length && this.compare(this.data[left], this.data[smallest]) < 0) {\n          smallest = left;\n        }\n        if (right < this.data.length && this.compare(this.data[right], this.data[smallest]) < 0) {\n          smallest = right;\n        }\n        if (smallest === i) {\n          break;\n        }\n        [this.data[i], this.data[smallest]] = [this.data[smallest], this.data[i]];\n        i = smallest;\n      }\n    }\n    return top;\n  }\n}\n\nfunction findItinerary(tickets) {\n  const graph = new Map();\n  for (const [src, dst] of tickets) {\n    if (!graph.has(src)) {\n      graph.set(src, new MinHeap((a, b) => (a < b ? -1 : a > b ? 1 : 0)));\n    }\n    graph.get(src).push(dst);\n  }\n  const route = [];\n\n  function visit(airport) {\n    const heap = graph.get(airport);\n    while (heap && heap.size() > 0) {\n      // TODO: pop the lexicographically smallest destination and recurse into it\n    }\n    route.push(airport);\n  }\n\n  visit('JFK');\n  return route.reverse();\n}\n"
           }
         ]
       }
@@ -4854,55 +4914,6 @@
     }
   },
   {
-    "id": "cheapest-flights-within-k-stops",
-    "title": "Cheapest Flights with K Stops",
-    "category": "Advanced Graphs",
-    "difficulty": "Medium",
-    "url": "https://leetcode.com/problems/cheapest-flights-within-k-stops/",
-    "summary": "Given flights with prices between cities, find the cheapest price from a source to a destination using at most k stops.",
-    "approachSummary": "Because the number of allowed stops caps the number of edges usable in the path, a Bellman-Ford relaxation run for exactly k+1 rounds finds the cheapest path using at most k+1 edges, which plain Dijkstra's doesn't naturally bound.",
-    "walkthrough": "Initialize distances with the source at 0 and everything else infinity. Repeat k+1 times: take a snapshot of the current distances, and for every edge (u, v, cost), if distances[u] (from the snapshot) plus cost improves v's distance, update it. Using a snapshot each round ensures each round only adds one more edge/stop to any path.",
-    "complexity": {
-      "time": "O(k * e) - k+1 rounds, each relaxing all e edges",
-      "space": "O(v) - the distances array (times two for the snapshot)"
-    },
-    "pitfalls": [
-      "Dijkstra's algorithm doesn't respect the stop-count limit naturally since it always expands the globally cheapest node next, not bounded by hops",
-      "Updating distances in place during a round (instead of from a snapshot) lets a single round chain multiple edges together, violating the stop limit"
-    ],
-    "solutionCode": "def find_cheapest_price(n: int, flights: list[list[int]], src: int, dst: int, k: int) -> int:\n    dist = [float('inf')] * n\n    dist[src] = 0\n    for _ in range(k + 1):\n        new_dist = dist[:]\n        for u, v, cost in flights:\n            if dist[u] != float('inf') and dist[u] + cost < new_dist[v]:\n                new_dist[v] = dist[u] + cost\n        dist = new_dist\n    return -1 if dist[dst] == float('inf') else int(dist[dst])\n",
-    "needsReview": false,
-    "reviewReason": "",
-    "revealStages": [
-      {
-        "label": "Skeleton",
-        "code": "def find_cheapest_price(n: int, flights: list[list[int]], src: int, dst: int, k: int) -> int:\n    dist = [float('inf')] * n\n    dist[src] = 0\n    # TODO: Bellman-Ford limited to k+1 rounds of relaxation (k stops = k+1 edges)\n    return -1 if dist[dst] == float('inf') else int(dist[dst])\n"
-      },
-      {
-        "label": "Relax edges for exactly k+1 rounds",
-        "code": "def find_cheapest_price(n: int, flights: list[list[int]], src: int, dst: int, k: int) -> int:\n    dist = [float('inf')] * n\n    dist[src] = 0\n    for _ in range(k + 1):\n        new_dist = dist[:]\n        for u, v, cost in flights:\n            # TODO: relax edge u->v using THIS round's dist, writing into new_dist\n            pass\n        dist = new_dist\n    return -1 if dist[dst] == float('inf') else int(dist[dst])\n"
-      }
-    ],
-    "patterns": [
-      "Advanced Graphs"
-    ],
-    "translations": {
-      "javascript": {
-        "code": "function findCheapestPrice(n, flights, src, dst, k) {\n  let dist = new Array(n).fill(Infinity);\n  dist[src] = 0;\n  for (let round = 0; round < k + 1; round++) {\n    const newDist = [...dist];\n    for (const [u, v, cost] of flights) {\n      if (dist[u] !== Infinity && dist[u] + cost < newDist[v]) {\n        newDist[v] = dist[u] + cost;\n      }\n    }\n    dist = newDist;\n  }\n  return dist[dst] === Infinity ? -1 : dist[dst];\n}\n",
-        "revealStages": [
-          {
-            "label": "Skeleton",
-            "code": "function findCheapestPrice(n, flights, src, dst, k) {\n  let dist = new Array(n).fill(Infinity);\n  dist[src] = 0;\n  // TODO: Bellman-Ford limited to k+1 rounds of relaxation (k stops = k+1 edges)\n  return dist[dst] === Infinity ? -1 : dist[dst];\n}\n"
-          },
-          {
-            "label": "Relax edges for exactly k+1 rounds",
-            "code": "function findCheapestPrice(n, flights, src, dst, k) {\n  let dist = new Array(n).fill(Infinity);\n  dist[src] = 0;\n  for (let round = 0; round < k + 1; round++) {\n    const newDist = [...dist];\n    for (const [u, v, cost] of flights) {\n      // TODO: relax edge u->v using THIS round's dist, writing into newDist\n    }\n    dist = newDist;\n  }\n  return dist[dst] === Infinity ? -1 : dist[dst];\n}\n"
-          }
-        ]
-      }
-    }
-  },
-  {
     "id": "climbing-stairs",
     "title": "Climbing Stairs",
     "category": "1-D Dynamic Programming",
@@ -4998,7 +5009,18 @@
           }
         ]
       }
-    }
+    },
+    "alternateSolutions": [
+      {
+        "tag": "dp",
+        "label": "DP (array)",
+        "code": "def min_cost_climbing_stairs(cost: list[int]) -> int:\n    n = len(cost)\n    dp = [0] * (n + 1)\n    for i in range(2, n + 1):\n        # dp[i] holds the min cost to reach step i (n is one past the last stair)\n        dp[i] = min(dp[i - 1] + cost[i - 1], dp[i - 2] + cost[i - 2])\n    return dp[n]\n",
+        "complexity": {
+          "time": "O(n) - same one pass as the optimized version",
+          "space": "O(n) - the full dp array is kept, instead of collapsing it to the last two values"
+        }
+      }
+    ]
   },
   {
     "id": "house-robber",
@@ -5786,6 +5808,55 @@
     }
   },
   {
+    "id": "edit-distance",
+    "title": "Edit Distance",
+    "category": "2-D Dynamic Programming",
+    "difficulty": "Medium",
+    "url": "https://leetcode.com/problems/edit-distance/",
+    "summary": "Given two strings, find the minimum number of single-character insertions, deletions, and substitutions needed to turn the first into the second.",
+    "approachSummary": "The edit distance between two prefixes is zero extra cost if their last characters match, or one plus the cheapest of insert, delete, or replace applied to the best solution for a slightly shorter prefix pair.",
+    "walkthrough": "Build a 2D DP table where dp[i][j] is the edit distance between the first i characters of word1 and first j characters of word2, with the first row/column initialized to i and j (all inserts/deletes). If the current characters match, dp[i][j] = dp[i-1][j-1]. Otherwise dp[i][j] = 1 + min(dp[i-1][j] delete, dp[i][j-1] insert, dp[i-1][j-1] replace).",
+    "complexity": {
+      "time": "O(m * n) - every cell of the DP table is computed once",
+      "space": "O(m * n), reducible to O(min(m, n)) with a rolling array"
+    },
+    "pitfalls": [
+      "The base case row/column represent converting an empty string via all inserts or all deletes - they must be i and j respectively, not 0",
+      "Mixing up which operation corresponds to which neighboring cell (insert vs delete) is easy to get backwards"
+    ],
+    "solutionCode": "def min_distance(word1: str, word2: str) -> int:\n    m, n = len(word1), len(word2)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(m + 1):\n        dp[i][0] = i\n    for j in range(n + 1):\n        dp[0][j] = j\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if word1[i - 1] == word2[j - 1]:\n                dp[i][j] = dp[i - 1][j - 1]\n            else:\n                dp[i][j] = 1 + min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])\n    return dp[m][n]\n",
+    "needsReview": false,
+    "reviewReason": "",
+    "revealStages": [
+      {
+        "label": "Skeleton",
+        "code": "def min_distance(word1: str, word2: str) -> int:\n    m, n = len(word1), len(word2)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(m + 1):\n        dp[i][0] = i\n    for j in range(n + 1):\n        dp[0][j] = j\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            # TODO: matching characters cost nothing extra; otherwise take 1 + the cheapest edit\n            pass\n    return dp[m][n]\n"
+      },
+      {
+        "label": "Take the cheapest of insert, delete, replace",
+        "code": "def min_distance(word1: str, word2: str) -> int:\n    m, n = len(word1), len(word2)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(m + 1):\n        dp[i][0] = i\n    for j in range(n + 1):\n        dp[0][j] = j\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if word1[i - 1] == word2[j - 1]:\n                dp[i][j] = dp[i - 1][j - 1]\n            else:\n                # TODO: dp[i][j] = 1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])\n                pass\n    return dp[m][n]\n"
+      }
+    ],
+    "patterns": [
+      "2-D Dynamic Programming"
+    ],
+    "translations": {
+      "javascript": {
+        "code": "function minDistance(word1, word2) {\n  const m = word1.length;\n  const n = word2.length;\n  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));\n  for (let i = 0; i <= m; i++) {\n    dp[i][0] = i;\n  }\n  for (let j = 0; j <= n; j++) {\n    dp[0][j] = j;\n  }\n  for (let i = 1; i <= m; i++) {\n    for (let j = 1; j <= n; j++) {\n      if (word1[i - 1] === word2[j - 1]) {\n        dp[i][j] = dp[i - 1][j - 1];\n      } else {\n        dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);\n      }\n    }\n  }\n  return dp[m][n];\n}\n",
+        "revealStages": [
+          {
+            "label": "Skeleton",
+            "code": "function minDistance(word1, word2) {\n  const m = word1.length;\n  const n = word2.length;\n  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));\n  for (let i = 0; i <= m; i++) {\n    dp[i][0] = i;\n  }\n  for (let j = 0; j <= n; j++) {\n    dp[0][j] = j;\n  }\n  for (let i = 1; i <= m; i++) {\n    for (let j = 1; j <= n; j++) {\n      // TODO: matching characters cost nothing extra; otherwise take 1 + the cheapest edit\n    }\n  }\n  return dp[m][n];\n}\n"
+          },
+          {
+            "label": "Take the cheapest of insert, delete, replace",
+            "code": "function minDistance(word1, word2) {\n  const m = word1.length;\n  const n = word2.length;\n  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));\n  for (let i = 0; i <= m; i++) {\n    dp[i][0] = i;\n  }\n  for (let j = 0; j <= n; j++) {\n    dp[0][j] = j;\n  }\n  for (let i = 1; i <= m; i++) {\n    for (let j = 1; j <= n; j++) {\n      if (word1[i - 1] === word2[j - 1]) {\n        dp[i][j] = dp[i - 1][j - 1];\n      } else {\n        // TODO: dp[i][j] = 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])\n      }\n    }\n  }\n  return dp[m][n];\n}\n"
+          }
+        ]
+      }
+    }
+  },
+  {
     "id": "longest-increasing-path-in-a-matrix",
     "title": "Longest Increasing Path in a Matrix",
     "category": "2-D Dynamic Programming",
@@ -5878,55 +5949,6 @@
           {
             "label": "Skip the character, and use it on a match",
             "code": "function numDistinct(s, t) {\n  const m = s.length;\n  const n = t.length;\n  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));\n  for (let i = 0; i <= m; i++) {\n    dp[i][0] = 1;\n  }\n  for (let i = 1; i <= m; i++) {\n    for (let j = 1; j <= n; j++) {\n      dp[i][j] = dp[i - 1][j];\n      // TODO: if s[i - 1] === t[j - 1], also add dp[i - 1][j - 1] (using this character)\n    }\n  }\n  return dp[m][n];\n}\n"
-          }
-        ]
-      }
-    }
-  },
-  {
-    "id": "edit-distance",
-    "title": "Edit Distance",
-    "category": "2-D Dynamic Programming",
-    "difficulty": "Medium",
-    "url": "https://leetcode.com/problems/edit-distance/",
-    "summary": "Given two strings, find the minimum number of single-character insertions, deletions, and substitutions needed to turn the first into the second.",
-    "approachSummary": "The edit distance between two prefixes is zero extra cost if their last characters match, or one plus the cheapest of insert, delete, or replace applied to the best solution for a slightly shorter prefix pair.",
-    "walkthrough": "Build a 2D DP table where dp[i][j] is the edit distance between the first i characters of word1 and first j characters of word2, with the first row/column initialized to i and j (all inserts/deletes). If the current characters match, dp[i][j] = dp[i-1][j-1]. Otherwise dp[i][j] = 1 + min(dp[i-1][j] delete, dp[i][j-1] insert, dp[i-1][j-1] replace).",
-    "complexity": {
-      "time": "O(m * n) - every cell of the DP table is computed once",
-      "space": "O(m * n), reducible to O(min(m, n)) with a rolling array"
-    },
-    "pitfalls": [
-      "The base case row/column represent converting an empty string via all inserts or all deletes - they must be i and j respectively, not 0",
-      "Mixing up which operation corresponds to which neighboring cell (insert vs delete) is easy to get backwards"
-    ],
-    "solutionCode": "def min_distance(word1: str, word2: str) -> int:\n    m, n = len(word1), len(word2)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(m + 1):\n        dp[i][0] = i\n    for j in range(n + 1):\n        dp[0][j] = j\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if word1[i - 1] == word2[j - 1]:\n                dp[i][j] = dp[i - 1][j - 1]\n            else:\n                dp[i][j] = 1 + min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])\n    return dp[m][n]\n",
-    "needsReview": false,
-    "reviewReason": "",
-    "revealStages": [
-      {
-        "label": "Skeleton",
-        "code": "def min_distance(word1: str, word2: str) -> int:\n    m, n = len(word1), len(word2)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(m + 1):\n        dp[i][0] = i\n    for j in range(n + 1):\n        dp[0][j] = j\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            # TODO: matching characters cost nothing extra; otherwise take 1 + the cheapest edit\n            pass\n    return dp[m][n]\n"
-      },
-      {
-        "label": "Take the cheapest of insert, delete, replace",
-        "code": "def min_distance(word1: str, word2: str) -> int:\n    m, n = len(word1), len(word2)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(m + 1):\n        dp[i][0] = i\n    for j in range(n + 1):\n        dp[0][j] = j\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if word1[i - 1] == word2[j - 1]:\n                dp[i][j] = dp[i - 1][j - 1]\n            else:\n                # TODO: dp[i][j] = 1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])\n                pass\n    return dp[m][n]\n"
-      }
-    ],
-    "patterns": [
-      "2-D Dynamic Programming"
-    ],
-    "translations": {
-      "javascript": {
-        "code": "function minDistance(word1, word2) {\n  const m = word1.length;\n  const n = word2.length;\n  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));\n  for (let i = 0; i <= m; i++) {\n    dp[i][0] = i;\n  }\n  for (let j = 0; j <= n; j++) {\n    dp[0][j] = j;\n  }\n  for (let i = 1; i <= m; i++) {\n    for (let j = 1; j <= n; j++) {\n      if (word1[i - 1] === word2[j - 1]) {\n        dp[i][j] = dp[i - 1][j - 1];\n      } else {\n        dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);\n      }\n    }\n  }\n  return dp[m][n];\n}\n",
-        "revealStages": [
-          {
-            "label": "Skeleton",
-            "code": "function minDistance(word1, word2) {\n  const m = word1.length;\n  const n = word2.length;\n  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));\n  for (let i = 0; i <= m; i++) {\n    dp[i][0] = i;\n  }\n  for (let j = 0; j <= n; j++) {\n    dp[0][j] = j;\n  }\n  for (let i = 1; i <= m; i++) {\n    for (let j = 1; j <= n; j++) {\n      // TODO: matching characters cost nothing extra; otherwise take 1 + the cheapest edit\n    }\n  }\n  return dp[m][n];\n}\n"
-          },
-          {
-            "label": "Take the cheapest of insert, delete, replace",
-            "code": "function minDistance(word1, word2) {\n  const m = word1.length;\n  const n = word2.length;\n  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));\n  for (let i = 0; i <= m; i++) {\n    dp[i][0] = i;\n  }\n  for (let j = 0; j <= n; j++) {\n    dp[0][j] = j;\n  }\n  for (let i = 1; i <= m; i++) {\n    for (let j = 1; j <= n; j++) {\n      if (word1[i - 1] === word2[j - 1]) {\n        dp[i][j] = dp[i - 1][j - 1];\n      } else {\n        // TODO: dp[i][j] = 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])\n      }\n    }\n  }\n  return dp[m][n];\n}\n"
           }
         ]
       }
@@ -6424,6 +6446,105 @@
     }
   },
   {
+    "id": "meeting-rooms",
+    "title": "Meeting Rooms",
+    "category": "Intervals",
+    "difficulty": "Easy",
+    "url": "https://leetcode.com/problems/meeting-rooms/",
+    "summary": "Given an array of meeting time intervals, determine whether a single person could attend every meeting.",
+    "approachSummary": "A person can attend all meetings exactly when no two meetings overlap, which sorting by start time and checking each meeting's start against the previous meeting's end reveals in a single pass.",
+    "walkthrough": "Sort the intervals by start time. Walk through consecutive pairs; if any meeting's start time is before the previous meeting's end time, they overlap and the person can't attend both. If the whole pass completes without an overlap, return true.",
+    "complexity": {
+      "time": "O(n log n) - dominated by sorting",
+      "space": "O(1) extra - excluding the sort's own space"
+    },
+    "pitfalls": [
+      "Without sorting first, adjacent intervals in the input order don't necessarily reveal overlaps",
+      "The boundary case where one meeting ends exactly when another starts is not an overlap (back-to-back meetings are fine)"
+    ],
+    "solutionCode": "def can_attend_meetings(intervals: list[list[int]]) -> bool:\n    intervals.sort(key=lambda iv: iv[0])\n    for i in range(1, len(intervals)):\n        if intervals[i][0] < intervals[i - 1][1]:\n            return False\n    return True\n",
+    "needsReview": false,
+    "reviewReason": "",
+    "revealStages": [
+      {
+        "label": "Skeleton",
+        "code": "def can_attend_meetings(intervals: list[list[int]]) -> bool:\n    intervals.sort(key=lambda iv: iv[0])\n    # TODO: after sorting by start, any meeting overlapping the previous one means a conflict\n    return True\n"
+      },
+      {
+        "label": "Compare each meeting to the previous one",
+        "code": "def can_attend_meetings(intervals: list[list[int]]) -> bool:\n    intervals.sort(key=lambda iv: iv[0])\n    for i in range(1, len(intervals)):\n        # TODO: if this meeting starts before the previous one ends, it's a conflict\n        pass\n    return True\n"
+      }
+    ],
+    "patterns": [
+      "Intervals"
+    ],
+    "translations": {
+      "javascript": {
+        "code": "function canAttendMeetings(intervals) {\n  const sorted = [...intervals].sort((a, b) => a[0] - b[0]);\n  for (let i = 1; i < sorted.length; i++) {\n    if (sorted[i][0] < sorted[i - 1][1]) {\n      return false;\n    }\n  }\n  return true;\n}\n",
+        "revealStages": [
+          {
+            "label": "Skeleton",
+            "code": "function canAttendMeetings(intervals) {\n  const sorted = [...intervals].sort((a, b) => a[0] - b[0]);\n  // TODO: after sorting by start, any meeting overlapping the previous one means a conflict\n  return true;\n}\n"
+          },
+          {
+            "label": "Compare each meeting to the previous one",
+            "code": "function canAttendMeetings(intervals) {\n  const sorted = [...intervals].sort((a, b) => a[0] - b[0]);\n  for (let i = 1; i < sorted.length; i++) {\n    // TODO: if this meeting starts before the previous one ends, it's a conflict\n  }\n  return true;\n}\n"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "meeting-rooms-ii",
+    "title": "Meeting Rooms II",
+    "category": "Intervals",
+    "difficulty": "Medium",
+    "url": "https://leetcode.com/problems/meeting-rooms-ii/",
+    "summary": "Given an array of meeting time intervals, find the minimum number of meeting rooms required to hold them all.",
+    "approachSummary": "The minimum number of rooms needed equals the maximum number of meetings simultaneously in progress at any moment, which can be tracked by scanning sorted start and end times separately as a running count of overlaps.",
+    "walkthrough": "Sort start times and end times into two separate arrays. Walk through start times with two pointers, one for starts and one for ends. For each new meeting starting, if the earliest ending meeting so far has already ended (its end time <= this start time), reuse that room by advancing the end pointer; otherwise a new room is needed - increment a running room count and track the max seen.",
+    "complexity": {
+      "time": "O(n log n) - dominated by sorting both start and end arrays",
+      "space": "O(n) - the separate sorted start/end arrays"
+    },
+    "pitfalls": [
+      "A min-heap of end times is an equally valid alternative approach, tracking active meetings directly rather than counting via two pointers",
+      "Comparing with < instead of <= for room-reuse eligibility can incorrectly force a new room for back-to-back meetings"
+    ],
+    "solutionCode": "def min_meeting_rooms(intervals: list[list[int]]) -> int:\n    starts = sorted(iv[0] for iv in intervals)\n    ends = sorted(iv[1] for iv in intervals)\n    rooms = 0\n    max_rooms = 0\n    end_ptr = 0\n    for start in starts:\n        if start < ends[end_ptr]:\n            rooms += 1\n        else:\n            end_ptr += 1\n        max_rooms = max(max_rooms, rooms)\n    return max_rooms\n",
+    "needsReview": false,
+    "reviewReason": "",
+    "revealStages": [
+      {
+        "label": "Skeleton",
+        "code": "def min_meeting_rooms(intervals: list[list[int]]) -> int:\n    starts = sorted(iv[0] for iv in intervals)\n    ends = sorted(iv[1] for iv in intervals)\n    rooms = 0\n    max_rooms = 0\n    end_ptr = 0\n    for start in starts:\n        # TODO: a meeting starting before the earliest unfinished one needs a NEW room\n        pass\n    return max_rooms\n"
+      },
+      {
+        "label": "Two pointers over sorted starts and ends",
+        "code": "def min_meeting_rooms(intervals: list[list[int]]) -> int:\n    starts = sorted(iv[0] for iv in intervals)\n    ends = sorted(iv[1] for iv in intervals)\n    rooms = 0\n    max_rooms = 0\n    end_ptr = 0\n    for start in starts:\n        if start < ends[end_ptr]:\n            rooms += 1\n        else:\n            # TODO: a room freed up - advance end_ptr instead of adding a new room\n            pass\n        max_rooms = max(max_rooms, rooms)\n    return max_rooms\n"
+      }
+    ],
+    "patterns": [
+      "Intervals",
+      "Heap / Priority Queue"
+    ],
+    "translations": {
+      "javascript": {
+        "code": "function minMeetingRooms(intervals) {\n  const starts = intervals.map((iv) => iv[0]).sort((a, b) => a - b);\n  const ends = intervals.map((iv) => iv[1]).sort((a, b) => a - b);\n  let rooms = 0;\n  let maxRooms = 0;\n  let endPtr = 0;\n  for (const start of starts) {\n    if (start < ends[endPtr]) {\n      rooms++;\n    } else {\n      endPtr++;\n    }\n    maxRooms = Math.max(maxRooms, rooms);\n  }\n  return maxRooms;\n}\n",
+        "revealStages": [
+          {
+            "label": "Skeleton",
+            "code": "function minMeetingRooms(intervals) {\n  const starts = intervals.map((iv) => iv[0]).sort((a, b) => a - b);\n  const ends = intervals.map((iv) => iv[1]).sort((a, b) => a - b);\n  let rooms = 0;\n  let maxRooms = 0;\n  let endPtr = 0;\n  for (const start of starts) {\n    // TODO: a meeting starting before the earliest unfinished one needs a NEW room\n  }\n  return maxRooms;\n}\n"
+          },
+          {
+            "label": "Two pointers over sorted starts and ends",
+            "code": "function minMeetingRooms(intervals) {\n  const starts = intervals.map((iv) => iv[0]).sort((a, b) => a - b);\n  const ends = intervals.map((iv) => iv[1]).sort((a, b) => a - b);\n  let rooms = 0;\n  let maxRooms = 0;\n  let endPtr = 0;\n  for (const start of starts) {\n    if (start < ends[endPtr]) {\n      rooms++;\n    } else {\n      // TODO: a room freed up - advance endPtr instead of adding a new room\n    }\n    maxRooms = Math.max(maxRooms, rooms);\n  }\n  return maxRooms;\n}\n"
+          }
+        ]
+      }
+    }
+  },
+  {
     "id": "insert-interval",
     "title": "Insert Interval",
     "category": "Intervals",
@@ -6572,105 +6693,6 @@
     }
   },
   {
-    "id": "meeting-rooms",
-    "title": "Meeting Rooms",
-    "category": "Intervals",
-    "difficulty": "Easy",
-    "url": "https://leetcode.com/problems/meeting-rooms/",
-    "summary": "Given an array of meeting time intervals, determine whether a single person could attend every meeting.",
-    "approachSummary": "A person can attend all meetings exactly when no two meetings overlap, which sorting by start time and checking each meeting's start against the previous meeting's end reveals in a single pass.",
-    "walkthrough": "Sort the intervals by start time. Walk through consecutive pairs; if any meeting's start time is before the previous meeting's end time, they overlap and the person can't attend both. If the whole pass completes without an overlap, return true.",
-    "complexity": {
-      "time": "O(n log n) - dominated by sorting",
-      "space": "O(1) extra - excluding the sort's own space"
-    },
-    "pitfalls": [
-      "Without sorting first, adjacent intervals in the input order don't necessarily reveal overlaps",
-      "The boundary case where one meeting ends exactly when another starts is not an overlap (back-to-back meetings are fine)"
-    ],
-    "solutionCode": "def can_attend_meetings(intervals: list[list[int]]) -> bool:\n    intervals.sort(key=lambda iv: iv[0])\n    for i in range(1, len(intervals)):\n        if intervals[i][0] < intervals[i - 1][1]:\n            return False\n    return True\n",
-    "needsReview": false,
-    "reviewReason": "",
-    "revealStages": [
-      {
-        "label": "Skeleton",
-        "code": "def can_attend_meetings(intervals: list[list[int]]) -> bool:\n    intervals.sort(key=lambda iv: iv[0])\n    # TODO: after sorting by start, any meeting overlapping the previous one means a conflict\n    return True\n"
-      },
-      {
-        "label": "Compare each meeting to the previous one",
-        "code": "def can_attend_meetings(intervals: list[list[int]]) -> bool:\n    intervals.sort(key=lambda iv: iv[0])\n    for i in range(1, len(intervals)):\n        # TODO: if this meeting starts before the previous one ends, it's a conflict\n        pass\n    return True\n"
-      }
-    ],
-    "patterns": [
-      "Intervals"
-    ],
-    "translations": {
-      "javascript": {
-        "code": "function canAttendMeetings(intervals) {\n  const sorted = [...intervals].sort((a, b) => a[0] - b[0]);\n  for (let i = 1; i < sorted.length; i++) {\n    if (sorted[i][0] < sorted[i - 1][1]) {\n      return false;\n    }\n  }\n  return true;\n}\n",
-        "revealStages": [
-          {
-            "label": "Skeleton",
-            "code": "function canAttendMeetings(intervals) {\n  const sorted = [...intervals].sort((a, b) => a[0] - b[0]);\n  // TODO: after sorting by start, any meeting overlapping the previous one means a conflict\n  return true;\n}\n"
-          },
-          {
-            "label": "Compare each meeting to the previous one",
-            "code": "function canAttendMeetings(intervals) {\n  const sorted = [...intervals].sort((a, b) => a[0] - b[0]);\n  for (let i = 1; i < sorted.length; i++) {\n    // TODO: if this meeting starts before the previous one ends, it's a conflict\n  }\n  return true;\n}\n"
-          }
-        ]
-      }
-    }
-  },
-  {
-    "id": "meeting-rooms-ii",
-    "title": "Meeting Rooms II",
-    "category": "Intervals",
-    "difficulty": "Medium",
-    "url": "https://leetcode.com/problems/meeting-rooms-ii/",
-    "summary": "Given an array of meeting time intervals, find the minimum number of meeting rooms required to hold them all.",
-    "approachSummary": "The minimum number of rooms needed equals the maximum number of meetings simultaneously in progress at any moment, which can be tracked by scanning sorted start and end times separately as a running count of overlaps.",
-    "walkthrough": "Sort start times and end times into two separate arrays. Walk through start times with two pointers, one for starts and one for ends. For each new meeting starting, if the earliest ending meeting so far has already ended (its end time <= this start time), reuse that room by advancing the end pointer; otherwise a new room is needed - increment a running room count and track the max seen.",
-    "complexity": {
-      "time": "O(n log n) - dominated by sorting both start and end arrays",
-      "space": "O(n) - the separate sorted start/end arrays"
-    },
-    "pitfalls": [
-      "A min-heap of end times is an equally valid alternative approach, tracking active meetings directly rather than counting via two pointers",
-      "Comparing with < instead of <= for room-reuse eligibility can incorrectly force a new room for back-to-back meetings"
-    ],
-    "solutionCode": "def min_meeting_rooms(intervals: list[list[int]]) -> int:\n    starts = sorted(iv[0] for iv in intervals)\n    ends = sorted(iv[1] for iv in intervals)\n    rooms = 0\n    max_rooms = 0\n    end_ptr = 0\n    for start in starts:\n        if start < ends[end_ptr]:\n            rooms += 1\n        else:\n            end_ptr += 1\n        max_rooms = max(max_rooms, rooms)\n    return max_rooms\n",
-    "needsReview": false,
-    "reviewReason": "",
-    "revealStages": [
-      {
-        "label": "Skeleton",
-        "code": "def min_meeting_rooms(intervals: list[list[int]]) -> int:\n    starts = sorted(iv[0] for iv in intervals)\n    ends = sorted(iv[1] for iv in intervals)\n    rooms = 0\n    max_rooms = 0\n    end_ptr = 0\n    for start in starts:\n        # TODO: a meeting starting before the earliest unfinished one needs a NEW room\n        pass\n    return max_rooms\n"
-      },
-      {
-        "label": "Two pointers over sorted starts and ends",
-        "code": "def min_meeting_rooms(intervals: list[list[int]]) -> int:\n    starts = sorted(iv[0] for iv in intervals)\n    ends = sorted(iv[1] for iv in intervals)\n    rooms = 0\n    max_rooms = 0\n    end_ptr = 0\n    for start in starts:\n        if start < ends[end_ptr]:\n            rooms += 1\n        else:\n            # TODO: a room freed up - advance end_ptr instead of adding a new room\n            pass\n        max_rooms = max(max_rooms, rooms)\n    return max_rooms\n"
-      }
-    ],
-    "patterns": [
-      "Intervals",
-      "Heap / Priority Queue"
-    ],
-    "translations": {
-      "javascript": {
-        "code": "function minMeetingRooms(intervals) {\n  const starts = intervals.map((iv) => iv[0]).sort((a, b) => a - b);\n  const ends = intervals.map((iv) => iv[1]).sort((a, b) => a - b);\n  let rooms = 0;\n  let maxRooms = 0;\n  let endPtr = 0;\n  for (const start of starts) {\n    if (start < ends[endPtr]) {\n      rooms++;\n    } else {\n      endPtr++;\n    }\n    maxRooms = Math.max(maxRooms, rooms);\n  }\n  return maxRooms;\n}\n",
-        "revealStages": [
-          {
-            "label": "Skeleton",
-            "code": "function minMeetingRooms(intervals) {\n  const starts = intervals.map((iv) => iv[0]).sort((a, b) => a - b);\n  const ends = intervals.map((iv) => iv[1]).sort((a, b) => a - b);\n  let rooms = 0;\n  let maxRooms = 0;\n  let endPtr = 0;\n  for (const start of starts) {\n    // TODO: a meeting starting before the earliest unfinished one needs a NEW room\n  }\n  return maxRooms;\n}\n"
-          },
-          {
-            "label": "Two pointers over sorted starts and ends",
-            "code": "function minMeetingRooms(intervals) {\n  const starts = intervals.map((iv) => iv[0]).sort((a, b) => a - b);\n  const ends = intervals.map((iv) => iv[1]).sort((a, b) => a - b);\n  let rooms = 0;\n  let maxRooms = 0;\n  let endPtr = 0;\n  for (const start of starts) {\n    if (start < ends[endPtr]) {\n      rooms++;\n    } else {\n      // TODO: a room freed up - advance endPtr instead of adding a new room\n    }\n    maxRooms = Math.max(maxRooms, rooms);\n  }\n  return maxRooms;\n}\n"
-          }
-        ]
-      }
-    }
-  },
-  {
     "id": "minimum-interval-to-include-each-query",
     "title": "Minimum Interval to Include Each Query",
     "category": "Intervals",
@@ -6715,6 +6737,104 @@
           {
             "label": "A min-heap of candidate intervals by size",
             "code": "class MinHeap {\n  constructor(compare) {\n    this.data = [];\n    this.compare = compare;\n  }\n\n  size() {\n    return this.data.length;\n  }\n\n  push(value) {\n    this.data.push(value);\n    let i = this.data.length - 1;\n    while (i > 0) {\n      const parent = (i - 1) >> 1;\n      if (this.compare(this.data[i], this.data[parent]) >= 0) {\n        break;\n      }\n      [this.data[i], this.data[parent]] = [this.data[parent], this.data[i]];\n      i = parent;\n    }\n  }\n\n  pop() {\n    const top = this.data[0];\n    const last = this.data.pop();\n    if (this.data.length > 0) {\n      this.data[0] = last;\n      let i = 0;\n      while (true) {\n        const left = 2 * i + 1;\n        const right = 2 * i + 2;\n        let smallest = i;\n        if (left < this.data.length && this.compare(this.data[left], this.data[smallest]) < 0) {\n          smallest = left;\n        }\n        if (right < this.data.length && this.compare(this.data[right], this.data[smallest]) < 0) {\n          smallest = right;\n        }\n        if (smallest === i) {\n          break;\n        }\n        [this.data[i], this.data[smallest]] = [this.data[smallest], this.data[i]];\n        i = smallest;\n      }\n    }\n    return top;\n  }\n}\n\nfunction minInterval(intervals, queries) {\n  const sortedIntervals = [...intervals].sort((a, b) => a[0] - b[0] || a[1] - b[1]);\n  const sortedQueries = queries.map((q, i) => i).sort((a, b) => queries[a] - queries[b]);\n  const result = new Array(queries.length).fill(-1);\n  const heap = new MinHeap((a, b) => a[0] - b[0]);\n  let i = 0;\n  for (const qIdx of sortedQueries) {\n    const q = queries[qIdx];\n    while (i < sortedIntervals.length && sortedIntervals[i][0] <= q) {\n      const [start, end] = sortedIntervals[i];\n      heap.push([end - start + 1, end]);\n      i++;\n    }\n    while (heap.size() > 0 && heap.data[0][1] < q) {\n      heap.pop();\n    }\n    // TODO: the smallest surviving interval (heap top) covers q with the least slack\n  }\n  return result;\n}\n"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "happy-number",
+    "title": "Happy Number",
+    "category": "Math & Geometry",
+    "difficulty": "Easy",
+    "url": "https://leetcode.com/problems/happy-number/",
+    "summary": "Given a number, determine whether it is 'happy' - repeatedly replacing it with the sum of the squares of its digits eventually reaches 1.",
+    "approachSummary": "Repeatedly replacing a number with the sum of the squares of its digits either reaches 1 or falls into a cycle, and Floyd's cycle detection (fast/slow pointers) can determine which happens without a hash set.",
+    "walkthrough": "Define a step function that computes the sum of squares of a number's digits. Run slow and fast pointers starting at the input, where slow takes one step per iteration and fast takes two. If fast reaches 1, the number is happy. If slow and fast ever meet at a value other than 1, a cycle exists and the number isn't happy.",
+    "complexity": {
+      "time": "O(log n) per digit-square-sum step, bounded overall by the cycle length which is small and constant for this problem",
+      "space": "O(1) with the fast/slow pointer approach, versus O(cycle length) for a hash-set approach"
+    },
+    "pitfalls": [
+      "A hash-set-of-seen-values approach is simpler to write and equally valid, just uses more memory than the pointer trick",
+      "Forgetting the digit-sum-of-squares can itself require multiple digit extractions per step, which is easy to implement incorrectly with modulo/division order"
+    ],
+    "solutionCode": "def is_happy(n: int) -> bool:\n    def next_value(x: int) -> int:\n        total = 0\n        while x > 0:\n            digit = x % 10\n            total += digit * digit\n            x //= 10\n        return total\n\n    slow, fast = n, next_value(n)\n    while fast != 1 and slow != fast:\n        slow = next_value(slow)\n        fast = next_value(next_value(fast))\n    return fast == 1\n",
+    "needsReview": false,
+    "reviewReason": "",
+    "revealStages": [
+      {
+        "label": "Skeleton",
+        "code": "def is_happy(n: int) -> bool:\n    def next_value(x: int) -> int:\n        # TODO: sum the squares of x's digits\n        return 0\n\n    slow, fast = n, next_value(n)\n    # TODO: Floyd's cycle detection - advance slow by 1 step, fast by 2\n    return fast == 1\n"
+      },
+      {
+        "label": "Floyd's cycle detection",
+        "code": "def is_happy(n: int) -> bool:\n    def next_value(x: int) -> int:\n        total = 0\n        while x > 0:\n            digit = x % 10\n            total += digit * digit\n            x //= 10\n        return total\n\n    slow, fast = n, next_value(n)\n    while fast != 1 and slow != fast:\n        # TODO: advance slow once, fast twice\n        pass\n    return fast == 1\n"
+      }
+    ],
+    "patterns": [
+      "Math & Geometry"
+    ],
+    "translations": {
+      "javascript": {
+        "code": "function isHappy(n) {\n  function nextValue(x) {\n    let total = 0;\n    while (x > 0) {\n      const digit = x % 10;\n      total += digit * digit;\n      x = Math.floor(x / 10);\n    }\n    return total;\n  }\n\n  let slow = n;\n  let fast = nextValue(n);\n  while (fast !== 1 && slow !== fast) {\n    slow = nextValue(slow);\n    fast = nextValue(nextValue(fast));\n  }\n  return fast === 1;\n}\n",
+        "revealStages": [
+          {
+            "label": "Skeleton",
+            "code": "function isHappy(n) {\n  function nextValue(x) {\n    // TODO: sum the squares of x's digits\n    return 0;\n  }\n\n  let slow = n;\n  let fast = nextValue(n);\n  // TODO: Floyd's cycle detection - advance slow by 1 step, fast by 2\n  return fast === 1;\n}\n"
+          },
+          {
+            "label": "Floyd's cycle detection",
+            "code": "function isHappy(n) {\n  function nextValue(x) {\n    let total = 0;\n    while (x > 0) {\n      const digit = x % 10;\n      total += digit * digit;\n      x = Math.floor(x / 10);\n    }\n    return total;\n  }\n\n  let slow = n;\n  let fast = nextValue(n);\n  while (fast !== 1 && slow !== fast) {\n    // TODO: advance slow once, fast twice\n  }\n  return fast === 1;\n}\n"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "plus-one",
+    "title": "Plus One",
+    "category": "Math & Geometry",
+    "difficulty": "Easy",
+    "url": "https://leetcode.com/problems/plus-one/",
+    "summary": "Given a non-negative integer represented as an array of digits, add one to the number and return the resulting digit array.",
+    "approachSummary": "Adding one to a number represented as a digit array only needs to ripple a carry leftward through trailing 9's, since any other last digit simply increments without affecting earlier digits.",
+    "walkthrough": "Walk the digits from the last to the first. If a digit is less than 9, increment it and return immediately - no further carry is needed. If it's 9, set it to 0 and continue the carry leftward. If the loop finishes (all digits were 9), prepend a 1 to the front of the array.",
+    "complexity": {
+      "time": "O(n) - at most one pass through the digits",
+      "space": "O(1) extra, or O(n) if a new array must be allocated for the all-9's case"
+    },
+    "pitfalls": [
+      "Converting to an integer, adding one, and converting back works for small inputs but can overflow or be inefficient for arbitrarily long digit arrays",
+      "Forgetting the all-9's edge case (e.g. [9,9,9] -> [1,0,0,0]) which requires growing the array"
+    ],
+    "solutionCode": "def plus_one(digits: list[int]) -> list[int]:\n    for i in range(len(digits) - 1, -1, -1):\n        if digits[i] < 9:\n            digits[i] += 1\n            return digits\n        digits[i] = 0\n    return [1] + digits\n",
+    "needsReview": false,
+    "reviewReason": "",
+    "revealStages": [
+      {
+        "label": "Skeleton",
+        "code": "def plus_one(digits: list[int]) -> list[int]:\n    for i in range(len(digits) - 1, -1, -1):\n        # TODO: adding 1 either stops at this digit or carries into the next one\n        pass\n    return [1] + digits\n"
+      },
+      {
+        "label": "Carry into the next digit when this one overflows",
+        "code": "def plus_one(digits: list[int]) -> list[int]:\n    for i in range(len(digits) - 1, -1, -1):\n        if digits[i] < 9:\n            # TODO: no carry needed - increment and return immediately\n            pass\n        digits[i] = 0\n    return [1] + digits\n"
+      }
+    ],
+    "patterns": [
+      "Math & Geometry"
+    ],
+    "translations": {
+      "javascript": {
+        "code": "function plusOne(digits) {\n  for (let i = digits.length - 1; i >= 0; i--) {\n    if (digits[i] < 9) {\n      digits[i]++;\n      return digits;\n    }\n    digits[i] = 0;\n  }\n  return [1, ...digits];\n}\n",
+        "revealStages": [
+          {
+            "label": "Skeleton",
+            "code": "function plusOne(digits) {\n  for (let i = digits.length - 1; i >= 0; i--) {\n    // TODO: adding 1 either stops at this digit or carries into the next one\n  }\n  return [1, ...digits];\n}\n"
+          },
+          {
+            "label": "Carry into the next digit when this one overflows",
+            "code": "function plusOne(digits) {\n  for (let i = digits.length - 1; i >= 0; i--) {\n    if (digits[i] < 9) {\n      // TODO: no carry needed - increment and return immediately\n    }\n    digits[i] = 0;\n  }\n  return [1, ...digits];\n}\n"
           }
         ]
       }
@@ -6862,104 +6982,6 @@
           {
             "label": "Mark rows/cols using the first row and column",
             "code": "function setZeroes(matrix) {\n  const n = matrix.length;\n  const m = matrix[0].length;\n  const firstRowZero = matrix[0].some((val) => val === 0);\n  const firstColZero = matrix.some((row) => row[0] === 0);\n\n  for (let i = 1; i < n; i++) {\n    for (let j = 1; j < m; j++) {\n      if (matrix[i][j] === 0) {\n        matrix[i][0] = 0;\n        matrix[0][j] = 0;\n      }\n    }\n  }\n\n  for (let i = 1; i < n; i++) {\n    for (let j = 1; j < m; j++) {\n      // TODO: zero this cell if its row-marker or column-marker was set\n    }\n  }\n\n  if (firstRowZero) {\n    for (let j = 0; j < m; j++) {\n      matrix[0][j] = 0;\n    }\n  }\n  if (firstColZero) {\n    for (let i = 0; i < n; i++) {\n      matrix[i][0] = 0;\n    }\n  }\n}\n"
-          }
-        ]
-      }
-    }
-  },
-  {
-    "id": "happy-number",
-    "title": "Happy Number",
-    "category": "Math & Geometry",
-    "difficulty": "Easy",
-    "url": "https://leetcode.com/problems/happy-number/",
-    "summary": "Given a number, determine whether it is 'happy' - repeatedly replacing it with the sum of the squares of its digits eventually reaches 1.",
-    "approachSummary": "Repeatedly replacing a number with the sum of the squares of its digits either reaches 1 or falls into a cycle, and Floyd's cycle detection (fast/slow pointers) can determine which happens without a hash set.",
-    "walkthrough": "Define a step function that computes the sum of squares of a number's digits. Run slow and fast pointers starting at the input, where slow takes one step per iteration and fast takes two. If fast reaches 1, the number is happy. If slow and fast ever meet at a value other than 1, a cycle exists and the number isn't happy.",
-    "complexity": {
-      "time": "O(log n) per digit-square-sum step, bounded overall by the cycle length which is small and constant for this problem",
-      "space": "O(1) with the fast/slow pointer approach, versus O(cycle length) for a hash-set approach"
-    },
-    "pitfalls": [
-      "A hash-set-of-seen-values approach is simpler to write and equally valid, just uses more memory than the pointer trick",
-      "Forgetting the digit-sum-of-squares can itself require multiple digit extractions per step, which is easy to implement incorrectly with modulo/division order"
-    ],
-    "solutionCode": "def is_happy(n: int) -> bool:\n    def next_value(x: int) -> int:\n        total = 0\n        while x > 0:\n            digit = x % 10\n            total += digit * digit\n            x //= 10\n        return total\n\n    slow, fast = n, next_value(n)\n    while fast != 1 and slow != fast:\n        slow = next_value(slow)\n        fast = next_value(next_value(fast))\n    return fast == 1\n",
-    "needsReview": false,
-    "reviewReason": "",
-    "revealStages": [
-      {
-        "label": "Skeleton",
-        "code": "def is_happy(n: int) -> bool:\n    def next_value(x: int) -> int:\n        # TODO: sum the squares of x's digits\n        return 0\n\n    slow, fast = n, next_value(n)\n    # TODO: Floyd's cycle detection - advance slow by 1 step, fast by 2\n    return fast == 1\n"
-      },
-      {
-        "label": "Floyd's cycle detection",
-        "code": "def is_happy(n: int) -> bool:\n    def next_value(x: int) -> int:\n        total = 0\n        while x > 0:\n            digit = x % 10\n            total += digit * digit\n            x //= 10\n        return total\n\n    slow, fast = n, next_value(n)\n    while fast != 1 and slow != fast:\n        # TODO: advance slow once, fast twice\n        pass\n    return fast == 1\n"
-      }
-    ],
-    "patterns": [
-      "Math & Geometry"
-    ],
-    "translations": {
-      "javascript": {
-        "code": "function isHappy(n) {\n  function nextValue(x) {\n    let total = 0;\n    while (x > 0) {\n      const digit = x % 10;\n      total += digit * digit;\n      x = Math.floor(x / 10);\n    }\n    return total;\n  }\n\n  let slow = n;\n  let fast = nextValue(n);\n  while (fast !== 1 && slow !== fast) {\n    slow = nextValue(slow);\n    fast = nextValue(nextValue(fast));\n  }\n  return fast === 1;\n}\n",
-        "revealStages": [
-          {
-            "label": "Skeleton",
-            "code": "function isHappy(n) {\n  function nextValue(x) {\n    // TODO: sum the squares of x's digits\n    return 0;\n  }\n\n  let slow = n;\n  let fast = nextValue(n);\n  // TODO: Floyd's cycle detection - advance slow by 1 step, fast by 2\n  return fast === 1;\n}\n"
-          },
-          {
-            "label": "Floyd's cycle detection",
-            "code": "function isHappy(n) {\n  function nextValue(x) {\n    let total = 0;\n    while (x > 0) {\n      const digit = x % 10;\n      total += digit * digit;\n      x = Math.floor(x / 10);\n    }\n    return total;\n  }\n\n  let slow = n;\n  let fast = nextValue(n);\n  while (fast !== 1 && slow !== fast) {\n    // TODO: advance slow once, fast twice\n  }\n  return fast === 1;\n}\n"
-          }
-        ]
-      }
-    }
-  },
-  {
-    "id": "plus-one",
-    "title": "Plus One",
-    "category": "Math & Geometry",
-    "difficulty": "Easy",
-    "url": "https://leetcode.com/problems/plus-one/",
-    "summary": "Given a non-negative integer represented as an array of digits, add one to the number and return the resulting digit array.",
-    "approachSummary": "Adding one to a number represented as a digit array only needs to ripple a carry leftward through trailing 9's, since any other last digit simply increments without affecting earlier digits.",
-    "walkthrough": "Walk the digits from the last to the first. If a digit is less than 9, increment it and return immediately - no further carry is needed. If it's 9, set it to 0 and continue the carry leftward. If the loop finishes (all digits were 9), prepend a 1 to the front of the array.",
-    "complexity": {
-      "time": "O(n) - at most one pass through the digits",
-      "space": "O(1) extra, or O(n) if a new array must be allocated for the all-9's case"
-    },
-    "pitfalls": [
-      "Converting to an integer, adding one, and converting back works for small inputs but can overflow or be inefficient for arbitrarily long digit arrays",
-      "Forgetting the all-9's edge case (e.g. [9,9,9] -> [1,0,0,0]) which requires growing the array"
-    ],
-    "solutionCode": "def plus_one(digits: list[int]) -> list[int]:\n    for i in range(len(digits) - 1, -1, -1):\n        if digits[i] < 9:\n            digits[i] += 1\n            return digits\n        digits[i] = 0\n    return [1] + digits\n",
-    "needsReview": false,
-    "reviewReason": "",
-    "revealStages": [
-      {
-        "label": "Skeleton",
-        "code": "def plus_one(digits: list[int]) -> list[int]:\n    for i in range(len(digits) - 1, -1, -1):\n        # TODO: adding 1 either stops at this digit or carries into the next one\n        pass\n    return [1] + digits\n"
-      },
-      {
-        "label": "Carry into the next digit when this one overflows",
-        "code": "def plus_one(digits: list[int]) -> list[int]:\n    for i in range(len(digits) - 1, -1, -1):\n        if digits[i] < 9:\n            # TODO: no carry needed - increment and return immediately\n            pass\n        digits[i] = 0\n    return [1] + digits\n"
-      }
-    ],
-    "patterns": [
-      "Math & Geometry"
-    ],
-    "translations": {
-      "javascript": {
-        "code": "function plusOne(digits) {\n  for (let i = digits.length - 1; i >= 0; i--) {\n    if (digits[i] < 9) {\n      digits[i]++;\n      return digits;\n    }\n    digits[i] = 0;\n  }\n  return [1, ...digits];\n}\n",
-        "revealStages": [
-          {
-            "label": "Skeleton",
-            "code": "function plusOne(digits) {\n  for (let i = digits.length - 1; i >= 0; i--) {\n    // TODO: adding 1 either stops at this digit or carries into the next one\n  }\n  return [1, ...digits];\n}\n"
-          },
-          {
-            "label": "Carry into the next digit when this one overflows",
-            "code": "function plusOne(digits) {\n  for (let i = digits.length - 1; i >= 0; i--) {\n    if (digits[i] < 9) {\n      // TODO: no carry needed - increment and return immediately\n    }\n    digits[i] = 0;\n  }\n  return [1, ...digits];\n}\n"
           }
         ]
       }

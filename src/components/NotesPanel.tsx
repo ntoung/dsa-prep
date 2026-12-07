@@ -1,15 +1,20 @@
 import { X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useEscapeToClose } from '../hooks/useEscapeToClose'
 
 interface NotesPanelProps {
   title: string
+  // Optional context shown between the header and the textarea - e.g. the
+  // specific line of code an annotation applies to, so it's clear what
+  // you're taking a note on (see AnnotationEditorHost.tsx).
+  context?: ReactNode
   placeholder?: string
   value: string
   onChange: (text: string) => void
   onClose: () => void
 }
 
-export function NotesPanel({ title, placeholder, value, onChange, onClose }: NotesPanelProps) {
+export function NotesPanel({ title, context, placeholder, value, onChange, onClose }: NotesPanelProps) {
   useEscapeToClose(onClose)
 
   return (
@@ -27,6 +32,7 @@ export function NotesPanel({ title, placeholder, value, onChange, onClose }: Not
             <X size={16} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
+        {context}
         <textarea
           className="notes-textarea"
           value={value}

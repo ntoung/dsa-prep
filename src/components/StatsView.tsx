@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Flame, X } from 'lucide-react'
-import problemsData from '../data/problems.json'
+import { ALL_PROBLEMS, PROBLEMS_BY_ID } from '../data/problems'
 import type { Problem } from '../types'
 import type { useReviewState } from '../hooks/useReviewState'
 import type { useSettings } from '../hooks/useSettings'
@@ -10,9 +10,6 @@ import { buildMonthGrid } from '../lib/dailyActivityCalendar'
 
 const FOCUS_AREA_COUNT = 3
 const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
-
-const ALL_PROBLEMS = problemsData as Problem[]
-const PROBLEMS_BY_ID = new Map(ALL_PROBLEMS.map((p) => [p.id, p]))
 
 interface StatsViewProps {
   review: ReturnType<typeof useReviewState>

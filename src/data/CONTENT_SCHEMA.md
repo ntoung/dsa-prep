@@ -58,6 +58,68 @@ second language's content actually exists. Self-contained is simpler; revisit
 only if drift between languages turns out to be a real problem once
 JavaScript content exists to look at.
 
+## Alternate solutions: tagged, additive
+
+```ts
+export type SolutionTag = 'optimal' | 'intuitive' | 'brute-force' | 'recursive' | 'iterative' | 'dp'
+
+export interface TaggedSolution {
+  tag: SolutionTag
+  label: string // e.g. "Intuitive (two-pass)", "DP (bottom-up)"
+  code: string
+  complexity?: { time: string; space: string } // only when it differs from Problem.complexity
+}
+
+alternateSolutions?: TaggedSolution[]
+```
+
+`solutionCode`/`revealStages` stay exactly as they are - the single default
+shown solution, conventionally the most optimal one. `alternateSolutions`
+holds everything else: a second genuinely-standard technique (DP vs
+recursive, heap vs bucket sort - the same "more than one well-known
+approach" signal `patterns` having 2+ entries already flags), or a
+less-efficient-but-more-intuitive version worth seeing before the optimal
+trick (e.g. `balanced-binary-tree`'s two-pass height check, next to the
+optimal single-pass sentinel version).
+
+Surfaced in both `ProblemCard.tsx` and `LearnFlipCard.tsx` via a shared
+`SolutionTabs` pill row (`src/components/SolutionTabs.tsx`) and a merge
+helper, `buildSolutionOptions` (`src/lib/solutionOptions.ts`), that combines
+the primary solution + `alternateSolutions` + any solutions the user has
+added themselves (see below) into one ordered list. The tab row only
+renders once a problem has more than one solution, so the ~149 problems
+without an authored alternate or a user-added one get no layout change.
+`SolutionTabs`'s buttons are built capture-phase-safe unconditionally (see
+CLAUDE.md's "Framer Motion + nested interactive elements gotcha"), which is
+what makes it safe to share between the two cards despite `ProblemCard.tsx`
+being flagged as high-risk elsewhere in that same doc - the risk there is
+specifically about `ProblemCard.tsx`'s own front/back JSX and drag math,
+neither of which this touches.
+
+On `ProblemCard.tsx`, selecting anything other than the primary solution
+falls back to the plain "no revealStages authored" behavior - progressive
+reveal (skeleton-to-solution stepping) only ever applies to the primary
+solution, since `revealStages` isn't part of `TaggedSolution`.
+
+## User-added solutions
+
+Alongside authored `alternateSolutions`, a user can add their own labeled
+solution(s) to any problem from either card (an always-present "add your
+own solution" icon button, `position: absolute` so it costs no layout space
+on cards that don't use it). Stored client-side only, separate from
+`problems.json` - `src/hooks/useUserSolutions.ts`, versioned via
+`src/lib/versionedStorage.ts` exactly like `useNotes.ts`. `buildSolutionOptions`
+folds them into the same tab row as authored alternates, distinguished only
+by an edit (pencil) affordance on the active tab - `removable: true` in
+`SolutionOption` is what drives that. Editing/adding opens
+`SolutionEditor.tsx` (reusing `NotesPanel.tsx`'s overlay chrome), and delete
+lives inside that editor rather than as a separate card icon.
+
+**Comments**: `solutionCode` stays comment-free, matching the existing 150
+solutions. `alternateSolutions` entries may include brief explanatory
+comments - their whole point is pedagogical - while still following the
+naming conventions in CLAUDE.md's "Code style for solutions."
+
 ## Crux questions: authored from what's already there
 
 ```ts
@@ -134,3 +196,11 @@ rather than plain text.
    revealStages, mirroring each problem's Python structure). `cruxQuestions`
    has not been started for any problem - still needs item 4 above to be
    useful, since nothing reads `cruxQuestions` yet.
+6. `alternateSolutions` is authored for `balanced-binary-tree` and
+   `min-cost-climbing-stairs` so far. Two candidate pools identified for the
+   next batch: the 11 problems whose `patterns` already has 2+ entries (a
+   second approach is already asserted, just not coded yet), and 9 problems
+   whose `pitfalls`/`approachSummary`/`walkthrough` prose already describes
+   an alternate approach in words. UI surfacing is done (see above); no
+   `translations` equivalent exists for `alternateSolutions` yet, so its code
+   always displays as authored (Python) regardless of the language toggle.

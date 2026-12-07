@@ -7,6 +7,12 @@ interface UseSwipeShortcutsArgs {
   topId: string | undefined
   topMode: 'card' | 'mcq' | 'pattern' | undefined
   canUndo: boolean
+  // True while the top card is in annotate mode - the whole listener is
+  // disabled then, not just the card-gesture bindings, so e.g. 'r'/'e' typed
+  // into the annotation textarea (which loses this focus-based guard the
+  // instant annotate mode is toggled on but no line is open yet) can't
+  // review/exclude the card out from under an in-progress note.
+  annotating: boolean
   topCardRef: RefObject<ProblemCardHandle | null>
   onReviewed: (id: string) => void
   onRevisit: (id: string) => void
@@ -27,6 +33,7 @@ export function useSwipeShortcuts({
   topId,
   topMode,
   canUndo,
+  annotating,
   topCardRef,
   onReviewed,
   onRevisit,
@@ -49,5 +56,5 @@ export function useSwipeShortcuts({
   if (canUndo) {
     bindings.push({ def: SHORTCUTS.undo, handler: onUndo })
   }
-  useKeyboardShortcuts(bindings)
+  useKeyboardShortcuts(bindings, !annotating)
 }

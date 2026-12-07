@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { demote, isDue as isRecordDue, isReviewed as isRecordReviewed, newRecord, promote } from '../lib/spacedRepetition'
 import type { ReviewRecord } from '../lib/spacedRepetition'
 import { computeStreak, dailyCountsFromLog, todayKey } from '../lib/streak'
-import { loadVersioned, saveVersioned, type Migration } from '../lib/versionedStorage'
+import { type Migration } from '../lib/versionedStorage'
+import { useVersionedState } from './useVersionedState'
 
 const REVIEW_STATE_KEY = 'dsa-prep:review-state'
 const REVIEW_STATE_VERSION = 1
@@ -37,35 +38,19 @@ function normalizeReviewState(data: unknown): ReviewState {
 
 const REVIEW_STATE_MIGRATIONS: Migration<ReviewState>[] = [{ version: 1, migrate: normalizeReviewState }]
 
-function loadReviewState(): ReviewState {
-  return loadVersioned(REVIEW_STATE_KEY, REVIEW_STATE_VERSION, REVIEW_STATE_MIGRATIONS, () => ({}))
-}
-
 function normalizeActivityLog(data: unknown): ActivityLog {
   return Array.isArray(data) ? (data as ActivityLog) : []
 }
 
 const ACTIVITY_LOG_MIGRATIONS: Migration<ActivityLog>[] = [{ version: 1, migrate: normalizeActivityLog }]
 
-function loadActivityLog(): ActivityLog {
-  return loadVersioned(ACTIVITY_LOG_KEY, ACTIVITY_LOG_VERSION, ACTIVITY_LOG_MIGRATIONS, () => [])
-}
-
 export function useReviewState() {
-  const [reviewState, setReviewState] = useState<ReviewState>(() => loadReviewState())
-  const [activityLog, setActivityLog] = useState<ActivityLog>(() => loadActivityLog())
+  const [reviewState, setReviewState] = useVersionedState(REVIEW_STATE_KEY, REVIEW_STATE_VERSION, REVIEW_STATE_MIGRATIONS, () => ({}))
+  const [activityLog, setActivityLog] = useVersionedState(ACTIVITY_LOG_KEY, ACTIVITY_LOG_VERSION, ACTIVITY_LOG_MIGRATIONS, () => [])
   // A stack (not just the single most recent entry) so undo can walk back
   // through several consecutive actions in one session, not just the last
   // one - session-only like the fields above, never persisted.
   const [history, setHistory] = useState<HistoryEntry[]>([])
-
-  useEffect(() => {
-    saveVersioned(REVIEW_STATE_KEY, REVIEW_STATE_VERSION, reviewState)
-  }, [reviewState])
-
-  useEffect(() => {
-    saveVersioned(ACTIVITY_LOG_KEY, ACTIVITY_LOG_VERSION, activityLog)
-  }, [activityLog])
 
   // dsa-prep:daily-activity and dsa-prep:daily-progress are gone - both were
   // just a running fold over this log, so they're derived below instead of
@@ -88,7 +73,7 @@ export function useReviewState() {
       setActivityLog((prev) => [...prev, { problemId: id, outcome, timestamp: now.toISOString() }])
       setHistory((prev) => [...prev, { id, previousRecord }])
     },
-    [reviewState],
+    [reviewState, setReviewState, setActivityLog],
   )
 
   const markReviewed = useCallback((id: string) => recordAction(id, 'reviewed', promote), [recordAction])
@@ -111,7 +96,7 @@ export function useReviewState() {
       const now = new Date()
       return { ...prev, [id]: promote(current ?? newRecord(now), now) }
     })
-  }, [])
+  }, [setReviewState])
 
   const undo = useCallback(() => {
     const entry = history[history.length - 1]
@@ -133,7 +118,7 @@ export function useReviewState() {
     // just the most recent one.
     setActivityLog((prev) => prev.slice(0, -1))
     setHistory((prev) => prev.slice(0, -1))
-  }, [history])
+  }, [history, setReviewState, setActivityLog])
 
   const isReviewed = useCallback((id: string) => isRecordReviewed(reviewState[id]), [reviewState])
   const isDue = useCallback((id: string) => isRecordDue(reviewState[id], new Date()), [reviewState])
