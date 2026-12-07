@@ -33,15 +33,20 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 
 ## localStorage schema
 
-This app is client-side only — `localStorage` is the single copy of a user's data, no server or sync. Every key is wrapped as `{ version, data }` by `src/lib/versionedStorage.ts` and loaded through a list of `Migration`s; unrecognized or corrupt data is preserved under `<key>:backup` instead of being overwritten with defaults. Whenever one of these shapes changes, bump its version constant and add a migration (see the rule in `CLAUDE.md`).
+This app is client-side only. `localStorage` is the single copy of a user's data, with no server or sync.
+Every key is wrapped as `{ version, data }` by `src/lib/versionedStorage.ts` and loaded through a list of `Migration`s.
+Unrecognized or corrupt data is preserved under `<key>:backup` instead of being overwritten with defaults.
+Whenever one of these shapes changes, bump its version constant and add a migration (see the rule in `CLAUDE.md`).
 
-`dsa-prep:activity-log` is the one raw event log; everything about *when* review happened (streaks, the daily-activity heatmap, today's progress toward the goal) is derived from it at read time rather than persisted as its own counter, so those views can never drift out of sync with the log — see `dailyCountsFromLog` in `src/lib/streak.ts`.
+`dsa-prep:activity-log` is the one raw event log.
+Everything about when a review happened (streaks, the daily-activity heatmap, today's progress toward the goal) is derived from it at read time rather than persisted as its own counter, so those views stay in sync with the log.
+See `dailyCountsFromLog` in `src/lib/streak.ts`.
 
-### `dsa-prep:settings` — owned by `useSettings.ts`
+### `dsa-prep:settings` - owned by `useSettings.ts`
 
 ```json
 {
-  "version": 5,
+  "version": 6,
   "data": {
     "codeFontSize": 14,
     "enabledDifficulties": ["Easy", "Medium", "Hard"],
@@ -51,14 +56,15 @@ This app is client-side only — `localStorage` is the single copy of a user's d
     "progressiveReveal": true,
     "enabledLists": ["neetcode150"],
     "enableMcq": true,
+    "enablePatternCards": true,
     "codeLanguage": "python"
   }
 }
 ```
 
-### `dsa-prep:review-state` — owned by `useReviewState.ts` (record shape in `src/lib/spacedRepetition.ts`)
+### `dsa-prep:review-state` - owned by `useReviewState.ts` (record shape in `src/lib/spacedRepetition.ts`)
 
-`Record<problemId, ReviewRecord>` — a Leitner `stage` (0–5), one entry per reviewed problem:
+`Record<problemId, ReviewRecord>`. A Leitner `stage` (0-5), one entry per reviewed problem:
 
 ```json
 {
@@ -74,9 +80,10 @@ This app is client-side only — `localStorage` is the single copy of a user's d
 }
 ```
 
-### `dsa-prep:activity-log` — owned by `useReviewState.ts` — the raw log
+### `dsa-prep:activity-log` - owned by `useReviewState.ts`
 
-`ActivityLogEntry[]`, one entry per review action, unbounded (each entry is tiny, and this is now the sole source for daily/streak history, so it's never trimmed):
+`ActivityLogEntry[]`, one entry per review action, unbounded.
+Each entry is tiny, and this is the sole source for daily and streak history, so it is never trimmed.
 
 ```json
 {
@@ -91,11 +98,12 @@ This app is client-side only — `localStorage` is the single copy of a user's d
 }
 ```
 
-`dailyActivity` (`Record<YYYY-MM-DD, count>`, for the streak and the calendar heatmap) and `todayCount` (today's progress toward the daily goal) are *not* separate localStorage keys — they're computed from this log on every render via `useMemo` in `useReviewState.ts`.
+`dailyActivity` (`Record<YYYY-MM-DD, count>`, for the streak and the calendar heatmap) and `todayCount` (today's progress toward the daily goal) are not separate localStorage keys.
+They are computed from this log on every render via `useMemo` in `useReviewState.ts`.
 
-### `dsa-prep:notes` — owned by `useNotes.ts`
+### `dsa-prep:notes` - owned by `useNotes.ts`
 
-`Record<problemId, string>` — free-text scratchpad notes, independent of review state:
+`Record<problemId, string>`. Free-text scratchpad notes, independent of review state:
 
 ```json
 {
@@ -106,7 +114,18 @@ This app is client-side only — `localStorage` is the single copy of a user's d
 }
 ```
 
-### `dsa-prep:excluded-problems` — owned by `useExcludedProblems.ts`
+### `dsa-prep:global-note` - owned by `useGlobalNote.ts`
+
+One free-text scratchpad, not tied to a problem:
+
+```json
+{
+  "version": 1,
+  "data": "Patterns to revisit: monotonic stack, interval merge."
+}
+```
+
+### `dsa-prep:excluded-problems` - owned by `useExcludedProblems.ts`
 
 `string[]` of problem ids permanently skipped by the Swipe queue:
 
