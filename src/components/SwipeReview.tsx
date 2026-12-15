@@ -11,6 +11,8 @@ import { NotesPanelHost } from './NotesPanelHost'
 import { SolutionEditorHost, type SolutionEditorTarget } from './SolutionEditorHost'
 import { AnnotationEditorHost, type AnnotationEditorTarget } from './AnnotationEditorHost'
 import { ProblemSearch } from './ProblemSearch'
+import { ProblemLoading } from './ProblemLoading'
+import { useProblemDetails } from '../hooks/useProblemDetails'
 import { LESSONS } from '../data/lessons'
 import type { useReviewState } from '../hooks/useReviewState'
 import type { useSettings } from '../hooks/useSettings'
@@ -27,6 +29,10 @@ const GOAL_TOAST_DURATION_MS = 3000
 // session-only, not persisted, since there's no Leitner record for a
 // category to schedule a real due date against.
 const PATTERN_REVISIT_DELAY = 5
+// How many upcoming queue items get their write-up/solution chunk fetched -
+// the 3 visible stacked cards plus a couple ahead, so a swipe never lands on
+// a card that's still loading on a normal connection.
+const DETAIL_PREFETCH_COUNT = 5
 
 interface SwipeReviewProps {
   review: ReturnType<typeof useReviewState>
@@ -80,6 +86,15 @@ export function SwipeReview({
   const remaining = queueItems.slice(index, index + 3)
   const topId = remaining[0]?.id
   const topMode = remaining[0]?.mode
+  const details = useProblemDetails(
+    queueItems
+      .slice(index, index + DETAIL_PREFETCH_COUNT)
+      .filter((item) => item.mode !== 'pattern')
+      .map((item) => item.id),
+  )
+  // The action row grades whatever card is on top, so it waits until that
+  // card can actually be read.
+  const isTopLoaded = topId !== undefined && details.problems.has(topId)
   // Solved cold in Solve since this card's last review -> suggest grading it
   // easy. Only a suggestion: the chip grades on tap, swiping still decides
   // otherwise. Never shown on MCQ/pattern cards.
@@ -198,7 +213,8 @@ export function SwipeReview({
 
   useSwipeShortcuts({
     topId,
-    topMode,
+    // Grading shortcuts only apply once the card can be read (see isTopLoaded).
+    topMode: topMode === 'card' && !isTopLoaded ? undefined : topMode,
     canUndo: actionStack.length > 0,
     annotating: topAnnotating,
     topCardRef,
@@ -228,9 +244,25 @@ export function SwipeReview({
     )
   }
 
+  // Same stack offset as ProblemCard/MCQCard, so the stack doesn't jump when
+  // the real card replaces this one.
+  const renderLoadingCard = (id: string, stackIndex: number) => (
+    <ProblemLoading
+      key={`${id}:loading`}
+      className="problem-loading-card"
+      style={{
+        zIndex: 100 - stackIndex,
+        transform: `translateY(${stackIndex * 12}px) scale(${1 - stackIndex * 0.04})`,
+        opacity: stackIndex > 2 ? 0 : 1,
+      }}
+      hasFailed={details.failedIds.has(id)}
+    />
+  )
+
   const renderMcqCard = (id: string, stackIndex: number) => {
-    const problem = PROBLEMS_BY_ID.get(id)
-    if (!problem) return null
+    if (!PROBLEMS_BY_ID.has(id)) return null
+    const problem = details.problems.get(id)
+    if (!problem) return renderLoadingCard(id, stackIndex)
     const isTop = stackIndex === 0
     return (
       <MCQCard
@@ -248,8 +280,9 @@ export function SwipeReview({
   }
 
   const renderProblemCard = (id: string, stackIndex: number) => {
-    const problem = PROBLEMS_BY_ID.get(id)
-    if (!problem) return null
+    if (!PROBLEMS_BY_ID.has(id)) return null
+    const problem = details.problems.get(id)
+    if (!problem) return renderLoadingCard(id, stackIndex)
     const isTop = stackIndex === 0
     return (
       <ProblemCard
@@ -366,7 +399,7 @@ export function SwipeReview({
         ) : (
           <>
             <AnimatePresence>{remaining.map((item, i) => renderQueueItem(item, i))}</AnimatePresence>
-            {!topFlipped && !topAnnotating && topMode === 'card' && (
+            {!topFlipped && !topAnnotating && topMode === 'card' && isTopLoaded && (
               <div className="swipe-actions">
                 <button
                   type="button"

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_PROBLEMS, PROBLEMS_BY_ID } from '../../data/problems'
+import problemsJson from '../../data/problems.json'
+import type { Problem } from '../../types'
 import { starterCode } from './starterCode'
+
+// The full authored data, read directly - the app's own catalog only carries
+// the light index (see src/data/problems.ts).
+const ALL_PROBLEMS = problemsJson as Problem[]
+const PROBLEMS_BY_ID = new Map(ALL_PROBLEMS.map((problem) => [problem.id, problem]))
 
 function starterFor(id: string): string {
   const problem = PROBLEMS_BY_ID.get(id)

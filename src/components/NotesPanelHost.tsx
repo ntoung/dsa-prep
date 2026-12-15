@@ -1,10 +1,10 @@
-import type { Problem } from '../types'
+import type { ProblemSummary } from '../types'
 import type { useNotes } from '../hooks/useNotes'
 import { NotesPanel } from './NotesPanel'
 
 interface NotesPanelHostProps {
   problemId: string | null
-  problems: Map<string, Problem>
+  problems: ReadonlyMap<string, ProblemSummary>
   notes: ReturnType<typeof useNotes>
   onClose: () => void
 }

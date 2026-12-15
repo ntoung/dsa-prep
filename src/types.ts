@@ -1,3 +1,5 @@
+import type { ProblemIndexField } from './data/problemIndexFields'
+
 export type Difficulty = 'Easy' | 'Medium' | 'Hard'
 
 export type Tab = 'swipe' | 'learn' | 'solve' | 'stats' | 'settings'
@@ -126,3 +128,12 @@ export interface Problem {
   needsReview: boolean
   reviewReason: string
 }
+
+// The always-loaded slice of a Problem (see src/data/problemIndexFields.ts) -
+// enough for queues, lists, search and stats. Anything that renders the
+// write-up or solution needs the full Problem from loadProblem() /
+// useProblemDetails() instead.
+export type ProblemSummary = Pick<Problem, ProblemIndexField>
+
+// Everything else, shipped as one lazily loaded chunk per problem.
+export type ProblemDetails = Omit<Problem, ProblemIndexField>
