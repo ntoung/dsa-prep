@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { Ban, Check, CheckCheck, Flame, NotepadText, PartyPopper, RotateCcw, Search } from 'lucide-react'
+import { Ban, Check, CheckCheck, Code2, Flame, NotepadText, PartyPopper, RotateCcw, Search } from 'lucide-react'
 import { ALL_PROBLEMS, PROBLEMS_BY_ID } from '../data/problems'
 import { setProblemIdInUrl } from '../lib/problemQueryParam'
 import { useSwipeShortcuts } from '../hooks/useSwipeShortcuts'
@@ -39,6 +39,9 @@ interface SwipeReviewProps {
   submissions: ReturnType<typeof useSubmissions>
   onOpenGlobalNote: () => void
   onOpenTopic: (category: string) => void
+  // Switches to Solve with this problem's workspace open. Never grades the
+  // card - Solve's Accepted submits feed back via the "Easy?" chip instead.
+  onOpenInSolve: (problemId: string) => void
   session: ReturnType<typeof usePracticeSession>
 }
 
@@ -52,6 +55,7 @@ export function SwipeReview({
   submissions,
   onOpenGlobalNote,
   onOpenTopic,
+  onOpenInSolve,
   session,
 }: SwipeReviewProps) {
   const { queueItems, setQueueItems, index, setIndex, actionStack, setActionStack } = session
@@ -310,6 +314,21 @@ export function SwipeReview({
               >
                 <CheckCheck size={14} strokeWidth={2.5} aria-hidden="true" />
                 Easy?
+              </button>
+            )}
+            {/* In the header, not on the card, so ProblemCard's drag surface
+                stays untouched (see CLAUDE.md's gesture constraints). Problem
+                cards only: an MCQ is a recall test that opening the code would
+                spoil, and a pattern card has no single problem. */}
+            {topMode === 'card' && topId && (
+              <button
+                type="button"
+                className="icon-button icon-button-sm"
+                aria-label="Open in Solve"
+                title="Open in Solve"
+                onClick={() => onOpenInSolve(topId)}
+              >
+                <Code2 size={16} strokeWidth={2} aria-hidden="true" />
               </button>
             )}
             <button
