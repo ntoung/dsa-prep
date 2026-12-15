@@ -15,6 +15,10 @@ export interface Submission {
   passed: number
   total: number
   runMs: number
+  // Whether the solution had been opened in the Solve workspace (this page
+  // session) before this submit - an Accepted submit without it is what
+  // makes Swipe suggest an "easy" grade (see suggestedEasyGrade).
+  solutionViewed: boolean
 }
 
 export type SolveStatus = 'solved' | 'attempted' | 'untouched'
@@ -38,14 +42,23 @@ export function normalizeDrafts(data: unknown): Record<string, CodeDraft> {
   return result
 }
 
-function isSubmission(value: unknown): value is Submission {
-  return (
+function toSubmission(value: unknown): Submission | null {
+  const isValid =
     isRecord(value) &&
     typeof value.at === 'string' &&
     typeof value.passed === 'number' &&
     typeof value.total === 'number' &&
     typeof value.runMs === 'number'
-  )
+  if (!isValid) return null
+  return {
+    at: value.at as string,
+    passed: value.passed as number,
+    total: value.total as number,
+    runMs: value.runMs as number,
+    // Submissions saved before this field existed (v1) are treated as
+    // "viewed", so old data never fabricates a grade suggestion.
+    solutionViewed: typeof value.solutionViewed === 'boolean' ? value.solutionViewed : true,
+  }
 }
 
 export function normalizeSubmissions(data: unknown): Record<string, Submission[]> {
@@ -53,7 +66,10 @@ export function normalizeSubmissions(data: unknown): Record<string, Submission[]
   const result: Record<string, Submission[]> = {}
   for (const [problemId, value] of Object.entries(data)) {
     if (!Array.isArray(value)) continue
-    const submissions = value.filter(isSubmission).slice(-MAX_SUBMISSIONS_PER_PROBLEM)
+    const submissions = value
+      .map(toSubmission)
+      .filter((submission): submission is Submission => submission !== null)
+      .slice(-MAX_SUBMISSIONS_PER_PROBLEM)
     if (submissions.length > 0) result[problemId] = submissions
   }
   return result
@@ -89,4 +105,15 @@ export function nextUnsolvedProblemId(
 export function solveStatus(history: readonly Submission[] | undefined): SolveStatus {
   if (!history || history.length === 0) return 'untouched'
   return history.some(isAccepted) ? 'solved' : 'attempted'
+}
+
+// Phase 4 of the code-editor plan: solving a problem cold in Solve suggests
+// grading its Swipe card "easy" - a suggestion only; the user still confirms
+// by swiping (or tapping). Decided by the newest Accepted submit since the
+// card was last reviewed: it counts only if the solution wasn't viewed
+// first. Returns that submission, or null for no suggestion.
+export function suggestedEasyGrade(history: readonly Submission[] | undefined, lastReviewedAt: string | null): Submission | null {
+  const sinceReview = (history ?? []).filter((submission) => lastReviewedAt === null || submission.at > lastReviewedAt)
+  const newestAccepted = sinceReview.filter(isAccepted).at(-1)
+  return newestAccepted && !newestAccepted.solutionViewed ? newestAccepted : null
 }

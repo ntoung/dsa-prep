@@ -6,12 +6,13 @@ import {
   normalizeDrafts,
   normalizeSubmissions,
   solveStatus,
+  suggestedEasyGrade,
   type SolveStatus,
   type Submission,
 } from './solveProgress'
 
-function submission(passed: number, total: number, at = '2026-12-14T10:00:00.000Z'): Submission {
-  return { at, passed, total, runMs: 12 }
+function submission(passed: number, total: number, at = '2026-12-14T10:00:00.000Z', solutionViewed = false): Submission {
+  return { at, passed, total, runMs: 12, solutionViewed }
 }
 
 describe('normalizeDrafts', () => {
@@ -39,6 +40,11 @@ describe('normalizeSubmissions', () => {
       'not-a-list': submission(1, 1),
     }
     expect(normalizeSubmissions(data)).toEqual({ 'two-sum': [submission(3, 3)] })
+  })
+
+  it('treats a submission saved before solutionViewed existed as viewed (v2 migration)', () => {
+    const legacy = { at: '2026-12-14T10:00:00.000Z', passed: 3, total: 3, runMs: 12 }
+    expect(normalizeSubmissions({ p: [legacy] })).toEqual({ p: [{ ...legacy, solutionViewed: true }] })
   })
 
   it('trims an over-long stored history to the newest entries', () => {
@@ -113,5 +119,36 @@ describe('solveStatus', () => {
 
   it('does not count an empty suite as solved', () => {
     expect(solveStatus([submission(0, 0)])).toBe('attempted')
+  })
+})
+
+describe('suggestedEasyGrade', () => {
+  const lastReviewed = '2026-12-14T09:00:00.000Z'
+
+  it('suggests easy for an Accepted submit without the solution since the last review', () => {
+    const accepted = submission(5, 5, '2026-12-14T10:00:00.000Z')
+    expect(suggestedEasyGrade([submission(2, 5, '2026-12-14T09:30:00.000Z'), accepted], lastReviewed)).toEqual(accepted)
+  })
+
+  it('suggests easy for a never-reviewed card', () => {
+    expect(suggestedEasyGrade([submission(5, 5)], null)).toEqual(submission(5, 5))
+  })
+
+  it('makes no suggestion once the solution was viewed before the Accepted submit', () => {
+    expect(suggestedEasyGrade([submission(5, 5, '2026-12-14T10:00:00.000Z', true)], lastReviewed)).toBeNull()
+  })
+
+  it('makes no suggestion when the Accepted submit predates the last review', () => {
+    expect(suggestedEasyGrade([submission(5, 5, '2026-12-14T08:00:00.000Z')], lastReviewed)).toBeNull()
+  })
+
+  it('makes no suggestion without an Accepted submit', () => {
+    expect(suggestedEasyGrade([submission(4, 5, '2026-12-14T10:00:00.000Z')], lastReviewed)).toBeNull()
+    expect(suggestedEasyGrade(undefined, null)).toBeNull()
+  })
+
+  it('uses the newest Accepted submit since the review', () => {
+    const viewed = submission(5, 5, '2026-12-14T11:00:00.000Z', true)
+    expect(suggestedEasyGrade([submission(5, 5, '2026-12-14T10:00:00.000Z'), viewed], lastReviewed)).toBeNull()
   })
 })

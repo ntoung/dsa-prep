@@ -28,6 +28,13 @@ const DRAFT_SAVE_DELAY_MS = 500
 
 // The left pane's tabs (side by side with the editor on wide screens).
 type LeftTab = 'description' | 'solution' | 'notes'
+
+// Problems whose solution was opened in the workspace during this page
+// session. Module-level (not component state) so closing and reopening the
+// workspace - or a Learn round trip - can't forget it; it's what keeps an
+// Accepted submit after peeking from suggesting an "easy" Swipe grade.
+// Deliberately conservative: once seen, every later submit counts as viewed.
+const solutionViewedIds = new Set<string>()
 const LEFT_TABS: { id: LeftTab; label: string }[] = [
   { id: 'description', label: 'Description' },
   { id: 'solution', label: 'Solution' },
@@ -128,6 +135,9 @@ export default function SolveWorkspace({
     setLeftTab(next)
     if (isLeftTab(narrowPane)) setNarrowPane(next)
   }
+  useEffect(() => {
+    if (leftTab === 'solution' || narrowPane === 'solution') solutionViewedIds.add(problem.id)
+  }, [leftTab, narrowPane, problem.id])
   const viewRef = useRef<EditorView | null>(null)
   const codeRef = useRef(initialCode)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -228,7 +238,13 @@ export default function SolveWorkspace({
       setReport({ kind: suite ? kind : 'script', code, tests, outcome })
       if (suite && kind === 'submit' && outcome.kind !== 'loadError') {
         const runMs = outcome.kind === 'results' ? outcome.runMs : 0
-        onSubmitted({ at: startedAt, passed: passedCount(outcome), total: tests.length, runMs })
+        onSubmitted({
+          at: startedAt,
+          passed: passedCount(outcome),
+          total: tests.length,
+          runMs,
+          solutionViewed: solutionViewedIds.has(problem.id),
+        })
       }
     } finally {
       inFlightRef.current = false

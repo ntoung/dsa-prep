@@ -112,6 +112,7 @@ function App() {
             notes={notes}
             userSolutions={userSolutions}
             solutionAnnotations={solutionAnnotations}
+            submissions={submissions}
             onOpenGlobalNote={() => setGlobalNoteOpen(true)}
             onOpenTopic={openTopic}
             session={session}

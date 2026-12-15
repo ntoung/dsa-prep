@@ -78,6 +78,26 @@
   padding: 12px 16px 0;
 }
 
+/* Phase 4 grade suggestion: the top card was solved in Solve without the
+   solution. Sits in the header, off the card's drag surface, and grades on
+   tap - same green as the "Mark reviewed" action. */
+.swipe-suggestion {
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  min-height: 32px;
+  border: 1px solid rgba(22, 163, 74, 0.5);
+  border-radius: 999px;
+  background: rgba(22, 163, 74, 0.1);
+  color: #16a34a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* Inline autocomplete opened from .swipe-header's search button - a bar plus
    a dropdown, not a full-screen page (see ProblemSearch.tsx). Positioned
    relative so the dropdown below can anchor to it instead of the viewport. */

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { Ban, Check, Flame, NotepadText, PartyPopper, RotateCcw, Search } from 'lucide-react'
+import { Ban, Check, CheckCheck, Flame, NotepadText, PartyPopper, RotateCcw, Search } from 'lucide-react'
 import { ALL_PROBLEMS, PROBLEMS_BY_ID } from '../data/problems'
 import { setProblemIdInUrl } from '../lib/problemQueryParam'
 import { useSwipeShortcuts } from '../hooks/useSwipeShortcuts'
@@ -18,6 +18,7 @@ import type { useExcludedProblems } from '../hooks/useExcludedProblems'
 import type { useNotes } from '../hooks/useNotes'
 import type { useUserSolutions } from '../hooks/useUserSolutions'
 import type { useSolutionAnnotations } from '../hooks/useSolutionAnnotations'
+import type { useSubmissions } from '../hooks/useSubmissions'
 import { usePracticeSession, type QueueItem } from '../hooks/usePracticeSession'
 
 const LESSONS_BY_CATEGORY = new Map(LESSONS.map((lesson) => [lesson.category as string, lesson]))
@@ -34,6 +35,8 @@ interface SwipeReviewProps {
   notes: ReturnType<typeof useNotes>
   userSolutions: ReturnType<typeof useUserSolutions>
   solutionAnnotations: ReturnType<typeof useSolutionAnnotations>
+  // Read-only here: Solve's Accepted submits drive the "easy" suggestion.
+  submissions: ReturnType<typeof useSubmissions>
   onOpenGlobalNote: () => void
   onOpenTopic: (category: string) => void
   session: ReturnType<typeof usePracticeSession>
@@ -46,6 +49,7 @@ export function SwipeReview({
   notes,
   userSolutions,
   solutionAnnotations,
+  submissions,
   onOpenGlobalNote,
   onOpenTopic,
   session,
@@ -76,6 +80,11 @@ export function SwipeReview({
   const remaining = queueItems.slice(index, index + 3)
   const topId = remaining[0]?.id
   const topMode = remaining[0]?.mode
+  // Solved cold in Solve since this card's last review -> suggest grading it
+  // easy. Only a suggestion: the chip grades on tap, swiping still decides
+  // otherwise. Never shown on MCQ/pattern cards.
+  const suggestion =
+    topMode === 'card' && topId ? submissions.getSuggestedEasyGrade(topId, review.reviewState[topId]?.lastReviewedAt ?? null) : null
 
   // Mirror the current top card into ?problem=<id> so a page refresh (or a
   // reload from a bookmarked/shared link) can restore it - see
@@ -291,6 +300,18 @@ export function SwipeReview({
           />
         ) : (
           <>
+            {suggestion && topId && (
+              <button
+                type="button"
+                className="swipe-suggestion"
+                aria-label="Solved in Solve without the solution - grade easy"
+                title="You solved this in Solve without viewing the solution. Tap to grade it easy, or swipe as usual."
+                onClick={() => handleReviewedEasy(topId)}
+              >
+                <CheckCheck size={14} strokeWidth={2.5} aria-hidden="true" />
+                Easy?
+              </button>
+            )}
             <button
               type="button"
               className="icon-button icon-button-sm"
