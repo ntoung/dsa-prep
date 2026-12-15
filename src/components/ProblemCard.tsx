@@ -14,6 +14,7 @@ import type { Language, Problem, RevealStage } from '../types'
 import type { UserSolution } from '../hooks/useUserSolutions'
 import type { useSolutionAnnotations } from '../hooks/useSolutionAnnotations'
 import { getSolution } from '../lib/getSolution'
+import { copyText } from '../lib/clipboard'
 import { buildSolutionOptions, getAnnotationSolutionKey, getInitialSolutionId, type SolutionOption } from '../lib/solutionOptions'
 import { UndoButton } from './UndoButton'
 import { SolutionTabs } from './SolutionTabs'
@@ -221,7 +222,7 @@ export const ProblemCard = forwardRef<ProblemCardHandle, ProblemCardProps>(funct
   }, [copied])
 
   const copySolution = () => {
-    navigator.clipboard.writeText(currentCode).then(() => setCopied(true))
+    copyText(currentCode).then((ok) => ok && setCopied(true))
   }
 
   const toggleFlipped = () => {
