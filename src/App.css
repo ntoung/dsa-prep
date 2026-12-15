@@ -2076,3 +2076,587 @@
      inherited value regardless of specificity. */
   font-size: inherit;
 }
+
+/* Solve tab: problem picker + LeetCode-style workspace */
+
+/* Syntax palette (GitHub-style), tuned for contrast on --code-bg in each
+   color scheme. Consumed by the HighlightStyle in CodeEditor.tsx - the
+   editor's default palette is unreadable on a dark background. */
+:root {
+  --syn-text: #1f2328;
+  --syn-keyword: #cf222e;
+  --syn-string: #0a3069;
+  --syn-number: #0550ae;
+  --syn-comment: #57606a;
+  --syn-function: #8250df;
+  --syn-type: #953800;
+  --syn-property: #0550ae;
+  --syn-selection: rgba(84, 174, 255, 0.3);
+  --solve-pass: #16a34a;
+  --solve-fail: #dc2626;
+  --solve-attempted: #d97706;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --syn-text: #e6edf3;
+    --syn-keyword: #ff7b72;
+    --syn-string: #a5d6ff;
+    --syn-number: #79c0ff;
+    --syn-comment: #9ea7b3;
+    --syn-function: #d2a8ff;
+    --syn-type: #ffa657;
+    --syn-property: #79c0ff;
+    --syn-selection: rgba(56, 139, 253, 0.4);
+  }
+}
+
+/* Extra bottom padding so the last rows can scroll clear of the floating
+   .shortcuts-help-button instead of sitting underneath it. */
+.solve-view {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 20px 16px 80px;
+  text-align: left;
+}
+
+.solve-summary {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.solve-next-button {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  border: 1px solid var(--accent-border);
+  border-radius: 10px;
+  background: var(--accent-bg);
+  color: var(--text-h);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.solve-category-title {
+  margin: 20px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text);
+}
+
+.solve-problem-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.solve-problem-row {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.solve-problem-row:hover {
+  background: var(--accent-bg);
+}
+
+.solve-problem-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.solve-status {
+  flex: 0 0 auto;
+}
+
+.solve-status.is-solved {
+  color: var(--solve-pass);
+}
+
+.solve-status.is-attempted {
+  color: var(--solve-attempted);
+}
+
+.solve-status.is-untouched {
+  color: var(--text);
+  opacity: 0.45;
+}
+
+.solve-untested-tag {
+  font-size: 11px;
+  color: var(--text);
+}
+
+/* Full-viewport (not the 1126px column other overlays use): the split
+   editor layout needs the width. z-index 400 matches Learn's topic overlay,
+   above .goal-toast's 300 and covering BottomNav. */
+.solve-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  text-align: left;
+}
+
+.solve-overlay-loading {
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--text);
+  text-align: center;
+}
+
+.solve-load-error-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.solve-load-error-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.solve-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Resets index.css's global h1 (56px, -1.68px tracking), which is tuned for
+   display headings and visibly crushes a 16px title. */
+.solve-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: var(--text-h);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.runtime-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.runtime-badge.is-ready {
+  color: var(--solve-pass);
+}
+
+.runtime-badge.is-failed {
+  color: var(--solve-fail);
+}
+
+.runtime-badge-spin {
+  animation: runtime-badge-spin 1s linear infinite;
+}
+
+@keyframes runtime-badge-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.solve-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.solve-submit:not(:disabled) {
+  color: var(--solve-pass);
+}
+
+/* Filled, so the post-Accepted "next problem" step stands out from the
+   outlined run/submit/reset controls beside it. */
+.solve-next-problem {
+  background: var(--solve-pass);
+  border-color: var(--solve-pass);
+  color: #fff;
+}
+
+.solve-next-problem:hover {
+  filter: brightness(1.1);
+}
+
+.solve-tabs {
+  display: none;
+}
+
+.solve-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(300px, 2fr) 3fr;
+  grid-template-rows: 3fr 2fr;
+  grid-template-areas:
+    "description code"
+    "description result";
+}
+
+.solve-pane {
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Left pane: Description | Solution tab strip pinned at the top, the active
+   tab's content scrolling underneath it. */
+.solve-left {
+  grid-area: description;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.solve-left-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.solve-left-tabs button,
+.solve-tabs button {
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.solve-left-tabs button.is-active,
+.solve-tabs button.is-active {
+  color: var(--text-h);
+  border-bottom-color: var(--accent);
+}
+
+/* Underline-style tabs: overrides the global button hover fill, which
+   otherwise sticks to the last-tapped tab on touch screens. */
+.solve-left-tabs button:hover,
+.solve-tabs button:hover {
+  background: none;
+  color: var(--text-h);
+}
+
+.solve-left-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.solve-code {
+  grid-area: code;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.solve-result {
+  grid-area: result;
+  border-top: 1px solid var(--border);
+  padding: 12px 16px;
+}
+
+.solve-panel-body {
+  padding: 16px 20px;
+  color: var(--text-h);
+  font-size: 15px;
+}
+
+.solve-panel-body h2 {
+  font-size: 14px;
+  margin: 16px 0 6px;
+}
+
+/* The card's solution block, reused outside the card: spacing between the
+   solution switcher, the code, and the explanation sections below it. */
+.solve-panel-body .card-solution-wrap {
+  margin: 10px 0 6px;
+}
+
+.solve-panel-body .detail-block:first-of-type {
+  margin-top: 20px;
+}
+
+/* Notes tab: the textarea fills the pane below the hint line. */
+.solve-notes {
+  box-sizing: border-box;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.solve-notes-hint {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.solve-notes-textarea {
+  min-height: 240px;
+}
+
+.solve-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.solve-meta-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.solve-no-tests {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--accent-bg);
+  font-size: 13px;
+}
+
+.solve-example pre,
+.run-case pre,
+.run-stdout {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--code-bg);
+  color: var(--syn-text);
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.solve-hint {
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.solve-hint summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.code-editor {
+  flex: 1;
+  min-height: 0;
+}
+
+.code-editor .cm-editor {
+  height: 100%;
+}
+
+.code-editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+/* Only useful with an on-screen keyboard - shown in the narrow layout. */
+.code-symbol-row {
+  display: none;
+  gap: 4px;
+  padding: 6px;
+  overflow-x: auto;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.code-symbol-row button {
+  flex: 0 0 auto;
+  min-width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--code-bg);
+  color: var(--syn-text);
+  font: 600 15px ui-monospace, Consolas, monospace;
+}
+
+.run-results-empty {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.run-verdict-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.run-verdict {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.run-verdict-row .run-verdict {
+  margin: 0;
+}
+
+.run-verdict.is-pass {
+  color: var(--solve-pass);
+}
+
+.run-verdict.is-error {
+  color: var(--solve-fail);
+}
+
+.run-cases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.run-case-head {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.run-case-head span {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.run-case.is-pass .run-case-head {
+  color: var(--solve-pass);
+}
+
+.run-case.is-fail .run-case-head,
+.run-case.is-error .run-case-head {
+  color: var(--solve-fail);
+}
+
+.run-case pre + pre {
+  margin-top: 4px;
+}
+
+.run-stdout {
+  border-left: 3px solid var(--border);
+}
+
+.run-traceback {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.08);
+  color: var(--solve-fail);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 767px) {
+  .solve-topbar {
+    gap: 8px;
+    padding: 6px 8px;
+  }
+
+  .runtime-badge-label {
+    display: none;
+  }
+
+  .solve-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Five tabs share a phone's width evenly; min-width: 0 lets "Description"
+     shrink with the rest instead of pushing the bar wider than the screen. */
+  .solve-tabs button {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 0;
+    font-size: 12px;
+  }
+
+  .solve-split {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .solve-pane {
+    display: none;
+    flex: 1;
+    border: none;
+  }
+
+  .solve-code.is-active,
+  .solve-left.is-active {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The top-level tabs already include Description and Solution here. */
+  .solve-left-tabs {
+    display: none;
+  }
+
+  .solve-result.is-active {
+    display: block;
+  }
+
+  .code-symbol-row {
+    display: flex;
+  }
+}

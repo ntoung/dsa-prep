@@ -1,0 +1,18 @@
+{
+  "entryPoint": "can_complete_circuit",
+  "examples": [
+    {"args":[[1,2,3,4,5],[3,4,5,1,2]],"expected":3},
+    {"args":[[2,3,4],[3,4,3]],"expected":-1}
+  ],
+  "tests": [
+    {"args":[[5],[4]],"expected":0},
+    {"args":[[1],[2]],"expected":-1},
+    {"args":[[2],[2]],"expected":0},
+    {"args":[[5,1,2,3,4],[4,4,1,5,1]],"expected":4},
+    {"args":[[3,1,1],[1,2,2]],"expected":0},
+    {"args":[[4,5,2,6,5,3],[3,2,7,3,2,9]],"expected":-1},
+    {"args":[[1,2,3,4,5],[2,3,4,5,1]],"expected":4},
+    {"args":[[5,8,2,8],[6,5,6,6]],"expected":3},
+    {"args":[{"$repeat":[1,100000]},{"$repeat":[2,100000]}],"expected":-1}
+  ]
+}

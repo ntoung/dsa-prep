@@ -1,0 +1,20 @@
+{
+  "entryPoint": "max_profit",
+  "examples": [
+    {"args":[[7,1,5,3,6,4]],"expected":5},
+    {"args":[[7,6,4,3,1]],"expected":0}
+  ],
+  "tests": [
+    {"args":[[1]],"expected":0},
+    {"args":[[1,2]],"expected":1},
+    {"args":[[2,1]],"expected":0},
+    {"args":[[2,4,1]],"expected":2},
+    {"args":[[3,2,6,5,0,3]],"expected":4},
+    {"args":[[2,1,2,1,0,1,2]],"expected":2},
+    {"args":[[1,1,1]],"expected":0},
+    {"args":[[3,3,5,0,0,3,1,4]],"expected":4},
+    {"args":[{"$repeat":[5,100000]}],"expected":0},
+    {"args":[{"$range":[10000,-1,-1]}],"expected":0},
+    {"args":[{"$range":[0,10001]}],"expected":10000}
+  ]
+}

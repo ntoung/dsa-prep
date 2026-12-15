@@ -1,0 +1,19 @@
+{
+  "entryPoint": "coin_change",
+  "examples": [
+    {"args":[[1,2,5],11],"expected":3},
+    {"args":[[2],3],"expected":-1},
+    {"args":[[1],0],"expected":0}
+  ],
+  "tests": [
+    {"args":[[1],1],"expected":1},
+    {"args":[[1,3,4],6],"expected":2},
+    {"args":[[3,7],5],"expected":-1},
+    {"args":[[5],5],"expected":1},
+    {"args":[[2,5,10,1],27],"expected":4},
+    {"args":[[186,419,83,408],6249],"expected":20},
+    {"args":[[1,2,5],100],"expected":20},
+    {"args":[[2],999],"expected":-1},
+    {"args":[[7,13],1000],"expected":82}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "entryPoint": "hamming_weight",
+  "examples": [
+    {"args":[11],"expected":3},
+    {"args":[128],"expected":1},
+    {"args":[2147483645],"expected":30}
+  ],
+  "tests": [
+    {"args":[1],"expected":1},
+    {"args":[2147483647],"expected":31},
+    {"args":[1073741824],"expected":1},
+    {"args":[255],"expected":8},
+    {"args":[1431655765],"expected":16},
+    {"args":[1000000000],"expected":13}
+  ]
+}

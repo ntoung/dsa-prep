@@ -1,0 +1,19 @@
+{
+  "entryPoint": "find_kth_largest",
+  "examples": [
+    {"args":[[3,2,1,5,6,4],2],"expected":5},
+    {"args":[[3,2,3,1,2,4,5,5,6],4],"expected":4}
+  ],
+  "tests": [
+    {"args":[[1],1],"expected":1},
+    {"args":[[-1,-5,-3],3],"expected":-5},
+    {"args":[[2,2,2,2],2],"expected":2},
+    {"args":[[7,6,5,4,3,2,1],1],"expected":7},
+    {"args":[[1,2,3,4,5],5],"expected":1},
+    {"args":[[-10000,10000,0],2],"expected":0},
+    {"args":[[5,5,4,4,3],3],"expected":4},
+    {"args":[{"$range":[0,100000]},50000],"expected":50000},
+    {"args":[{"$range":[100000,0,-1]},1],"expected":100000},
+    {"args":[{"$repeat":[1,100000]},777],"expected":1}
+  ]
+}

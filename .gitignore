@@ -32,3 +32,6 @@ dist-ssr
 # Claude Code: per-machine settings and agent worktree checkouts, not project config
 .claude/settings.local.json
 .claude/worktrees/
+
+# Self-hosted Pyodide runtime, copied from node_modules on postinstall
+public/pyodide/

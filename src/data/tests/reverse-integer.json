@@ -1,0 +1,22 @@
+{
+  "entryPoint": "reverse",
+  "examples": [
+    {"args":[123],"expected":321},
+    {"args":[-123],"expected":-321},
+    {"args":[120],"expected":21}
+  ],
+  "tests": [
+    {"args":[0],"expected":0},
+    {"args":[-8],"expected":-8},
+    {"args":[10],"expected":1},
+    {"args":[1534236469],"expected":0},
+    {"args":[-2147483648],"expected":0},
+    {"args":[2147483647],"expected":0},
+    {"args":[1463847412],"expected":2147483641},
+    {"args":[-1463847412],"expected":-2147483641},
+    {"args":[1563847412],"expected":0},
+    {"args":[-1563847412],"expected":0},
+    {"args":[1000000003],"expected":0},
+    {"args":[-2147483412],"expected":-2143847412}
+  ]
+}

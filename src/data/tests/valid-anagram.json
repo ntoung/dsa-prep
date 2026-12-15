@@ -1,0 +1,13 @@
+{
+  "entryPoint": "valid_anagram",
+  "compare": "exact",
+  "examples": [
+    {"args":["anagram","nagaram"],"expected":true},
+    {"args":["rat","car"],"expected":false}
+  ],
+  "tests": [
+    {"args":["",""],"expected":true},
+    {"args":["a","ab"],"expected":false},
+    {"args":["aacc","ccac"],"expected":false}
+  ]
+}

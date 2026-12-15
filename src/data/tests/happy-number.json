@@ -1,0 +1,17 @@
+{
+  "entryPoint": "is_happy",
+  "examples": [
+    {"args":[19],"expected":true},
+    {"args":[2],"expected":false}
+  ],
+  "tests": [
+    {"args":[1],"expected":true},
+    {"args":[7],"expected":true},
+    {"args":[4],"expected":false},
+    {"args":[1111111],"expected":true},
+    {"args":[2147483647],"expected":false},
+    {"args":[100],"expected":true},
+    {"args":[116],"expected":false},
+    {"args":[1999999999],"expected":false}
+  ]
+}

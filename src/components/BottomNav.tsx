@@ -1,4 +1,4 @@
-import { Layers, BookOpen, BarChart3, Settings } from 'lucide-react'
+import { Layers, BookOpen, CodeXml, BarChart3, Settings } from 'lucide-react'
 import type { Tab } from '../types'
 
 interface BottomNavProps {
@@ -9,6 +9,7 @@ interface BottomNavProps {
 const TABS: { id: Tab; label: string; Icon: typeof Layers }[] = [
   { id: 'swipe', label: 'Swipe', Icon: Layers },
   { id: 'learn', label: 'Learn', Icon: BookOpen },
+  { id: 'solve', label: 'Solve', Icon: CodeXml },
   { id: 'stats', label: 'Stats', Icon: BarChart3 },
   { id: 'settings', label: 'Settings', Icon: Settings },
 ]

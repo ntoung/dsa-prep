@@ -1,0 +1,20 @@
+{
+  "entryPoint": "can_jump",
+  "examples": [
+    {"args":[[2,3,1,1,4]],"expected":true},
+    {"args":[[3,2,1,0,4]],"expected":false}
+  ],
+  "tests": [
+    {"args":[[0]],"expected":true},
+    {"args":[[1,0]],"expected":true},
+    {"args":[[0,1]],"expected":false},
+    {"args":[[2,0,0]],"expected":true},
+    {"args":[[1,1,0,1]],"expected":false},
+    {"args":[[5,0,0,0,0,0]],"expected":true},
+    {"args":[[2,5,0,0]],"expected":true},
+    {"args":[[3,0,8,2,0,0,1]],"expected":true},
+    {"args":[{"$repeat":[1,10000]}],"expected":true},
+    {"args":[{"$repeat":[0,10000]}],"expected":false},
+    {"args":[{"$range":[9999,-1,-1]}],"expected":true}
+  ]
+}

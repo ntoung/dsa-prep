@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { HelpCircle } from 'lucide-react'
 import type { Tab } from './types'
@@ -10,12 +10,15 @@ import { useUserSolutions } from './hooks/useUserSolutions'
 import { useSolutionAnnotations } from './hooks/useSolutionAnnotations'
 import { usePracticeSession } from './hooks/usePracticeSession'
 import { useGlobalNote } from './hooks/useGlobalNote'
+import { useCodeDrafts } from './hooks/useCodeDrafts'
+import { useSubmissions } from './hooks/useSubmissions'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 import { SHORTCUTS } from './lib/keyboardShortcuts'
 import { getTabFromUrl, setTabInUrl } from './lib/tabRoute'
 import { BottomNav } from './components/BottomNav'
 import { SwipeReview } from './components/SwipeReview'
 import { LearnView } from './components/LearnView'
+import { SolveView } from './components/SolveView'
 import { StatsView } from './components/StatsView'
 import { SettingsView } from './components/SettingsView'
 import { KeyboardShortcutsOverlay } from './components/KeyboardShortcutsOverlay'
@@ -31,6 +34,9 @@ function App() {
   // triggered it instead of stranding the user on a bare Learn tab.
   const [returnTab, setReturnTab] = useState<Tab | null>(null)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  // The Solve tab's open problem - lives here (not in SolveView) so jumping
+  // from a Solve pattern tag to Learn and back reopens the same problem.
+  const [solveProblemId, setSolveProblemId] = useState<string | null>(null)
   // Lives here, not inside SwipeReview, so the 'g' shortcut and the header
   // button both open the same panel regardless of tab - the note itself is
   // global (independent of any problem), so its open state shouldn't be
@@ -43,6 +49,8 @@ function App() {
   const userSolutions = useUserSolutions()
   const solutionAnnotations = useSolutionAnnotations()
   const globalNote = useGlobalNote()
+  const codeDrafts = useCodeDrafts()
+  const submissions = useSubmissions()
   // Lives here (mounted for the app's whole lifetime) rather than inside
   // SwipeReview, so switching to Learn/Stats/Settings and back doesn't wipe
   // the deck's queue/index/undo-stack - see usePracticeSession's own comment.
@@ -62,6 +70,20 @@ function App() {
     setTabState(next)
     setTabInUrl(next)
   }
+
+  // Overlays pop their own history entries asynchronously (useOverlayHistory),
+  // and the entry they land on can carry a different tab's path - e.g. a
+  // Solve pattern tag jumps to Learn, and the Solve overlay's cleanup pop then
+  // lands back on the old /solve entry while Learn is showing. Tab switches
+  // never create history entries (replaceState), so after any history
+  // navigation the URL should just name whichever tab is actually showing.
+  useEffect(() => {
+    const keepUrlOnActiveTab = () => {
+      if (getTabFromUrl() !== tab) setTabInUrl(tab)
+    }
+    window.addEventListener('popstate', keepUrlOnActiveTab)
+    return () => window.removeEventListener('popstate', keepUrlOnActiveTab)
+  }, [tab])
 
   const openTopic = (category: string) => {
     setReturnTab(tab)
@@ -106,6 +128,20 @@ function App() {
             initialCategory={pendingTopic}
             onInitialCategoryConsumed={() => setPendingTopic(null)}
             onExitJumpedTopic={exitJumpedTopic}
+          />
+        )}
+        {tab === 'solve' && (
+          <SolveView
+            settings={settings}
+            drafts={codeDrafts}
+            submissions={submissions}
+            userSolutions={userSolutions}
+            review={review}
+            notes={notes}
+            solutionAnnotations={solutionAnnotations}
+            activeProblemId={solveProblemId}
+            onActiveProblemChange={setSolveProblemId}
+            onOpenTopic={openTopic}
           />
         )}
         {tab === 'stats' && (

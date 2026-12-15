@@ -1,0 +1,19 @@
+{
+  "entryPoint": "search_matrix",
+  "examples": [
+    {"args":[[[1,3,5,7],[10,11,16,20],[23,30,34,60]],3],"expected":true},
+    {"args":[[[1,3,5,7],[10,11,16,20],[23,30,34,60]],13],"expected":false}
+  ],
+  "tests": [
+    {"args":[[[1]],1],"expected":true},
+    {"args":[[[1]],2],"expected":false},
+    {"args":[[[1,3]],3],"expected":true},
+    {"args":[[[1],[3]],3],"expected":true},
+    {"args":[[[1,3,5]],4],"expected":false},
+    {"args":[[[1,2],[3,4]],0],"expected":false},
+    {"args":[[[1,2],[3,4]],5],"expected":false},
+    {"args":[[[1,2],[3,4]],3],"expected":true},
+    {"args":[[[-10000,-5],[0,10000]],10000],"expected":true},
+    {"args":[[[1,3,5,7],[10,11,16,20],[23,30,34,60]],60],"expected":true}
+  ]
+}

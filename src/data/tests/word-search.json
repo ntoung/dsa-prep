@@ -1,0 +1,21 @@
+{
+  "entryPoint": "exist",
+  "examples": [
+    {"args":[[["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]],"ABCCED"],"expected":true},
+    {"args":[[["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]],"SEE"],"expected":true},
+    {"args":[[["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]],"ABCB"],"expected":false}
+  ],
+  "tests": [
+    {"args":[[["a"]],"a"],"expected":true},
+    {"args":[[["a"]],"b"],"expected":false},
+    {"args":[[["a","b"]],"aba"],"expected":false},
+    {"args":[[["a","b"]],"ba"],"expected":true},
+    {"args":[[["a","b"],["c","d"]],"abdc"],"expected":true},
+    {"args":[[["a","b"],["c","d"]],"abcd"],"expected":false},
+    {"args":[[["C","A","A"],["A","A","A"],["B","C","D"]],"AAB"],"expected":true},
+    {"args":[[["A","B","C","E"],["S","F","E","S"],["A","D","E","E"]],"ABCESEEEFS"],"expected":true},
+    {"args":[[["a","b"],["c","d"]],"abcdabcdabcdabc"],"expected":false},
+    {"args":[{"$repeat":[{"$repeat":["A",6]},6]},"AAAAAAAAAAB"],"expected":false},
+    {"args":[[["A","A","A","A","A","A"],["A","A","A","A","A","A"],["A","A","A","A","A","A"],["A","A","A","A","A","A"],["A","A","A","A","A","A"],["A","A","A","A","A","B"]],"AAAAAAAAAAAB"],"expected":true}
+  ]
+}

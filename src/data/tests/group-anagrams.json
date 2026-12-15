@@ -1,0 +1,12 @@
+{
+  "entryPoint": "group_anagrams",
+  "compare": "unordered-deep",
+  "examples": [
+    {"args":[["eat","tea","tan","ate","nat","bat"]],"expected":[["eat","tea","ate"],["tan","nat"],["bat"]]},
+    {"args":[[""]],"expected":[[""]]}
+  ],
+  "tests": [
+    {"args":[["a"]],"expected":[["a"]]},
+    {"args":[["ab","ba","abc","cab","x"]],"expected":[["ab","ba"],["abc","cab"],["x"]]}
+  ]
+}

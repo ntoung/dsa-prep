@@ -1,0 +1,17 @@
+{
+  "entryPoint": "missing_number",
+  "examples": [
+    {"args":[[3,0,1]],"expected":2},
+    {"args":[[0,1]],"expected":2},
+    {"args":[[9,6,4,2,3,5,7,0,1]],"expected":8}
+  ],
+  "tests": [
+    {"args":[[0]],"expected":1},
+    {"args":[[1]],"expected":0},
+    {"args":[[1,2]],"expected":0},
+    {"args":[[2,0]],"expected":1},
+    {"args":[{"$range":[1,10001]}],"expected":0},
+    {"args":[{"$range":[0,10000]}],"expected":10000},
+    {"args":[{"$range":[10000,-1,-2]}],"expected":10001}
+  ]
+}

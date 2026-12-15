@@ -1,0 +1,17 @@
+{
+  "entryPoint": "min_cost_climbing_stairs",
+  "examples": [
+    {"args":[[10,15,20]],"expected":15},
+    {"args":[[1,100,1,1,1,100,1,1,100,1]],"expected":6}
+  ],
+  "tests": [
+    {"args":[[0,0]],"expected":0},
+    {"args":[[5,3]],"expected":3},
+    {"args":[[1,2,3]],"expected":2},
+    {"args":[[0,1,2,2]],"expected":2},
+    {"args":[[999,0,999,0,999]],"expected":0},
+    {"args":[{"$repeat":[7,20]}],"expected":70},
+    {"args":[{"$range":[0,500]}],"expected":62250},
+    {"args":[{"$repeat":[999,600]}],"expected":299700}
+  ]
+}
