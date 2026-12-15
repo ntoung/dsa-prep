@@ -5,11 +5,16 @@
 // solutionCode must pass its own suite, or the suite (or harness) is wrong.
 import { loadPyodide, type PyodideAPI } from 'pyodide'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { PROBLEMS_BY_ID } from '../../data/problems'
+import problemsJson from '../../data/problems.json'
+import type { Problem } from '../../types'
 import harnessSource from './harness.py?raw'
 import harnessTypesSource from './harness_types.py?raw'
 import { parsePayload, type RunOutcome } from './pythonRunner'
 import { loadTestSuite, suiteSpec, TESTED_PROBLEM_IDS, type CompareMode, type SuiteSpec } from './testSuites'
+
+// The full authored data, read directly - the app's own catalog only carries
+// the light index (see src/data/problems.ts).
+const PROBLEMS_BY_ID = new Map((problemsJson as Problem[]).map((problem) => [problem.id, problem]))
 
 const PYODIDE_BOOT_TIMEOUT_MS = 60_000
 

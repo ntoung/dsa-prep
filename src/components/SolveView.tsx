@@ -10,6 +10,7 @@ import { isProblemInEnabledLists } from '../data/problemLists'
 import type { useCodeDrafts } from '../hooks/useCodeDrafts'
 import type { useNotes } from '../hooks/useNotes'
 import { useOverlayHistory } from '../hooks/useOverlayHistory'
+import { useProblemDetails } from '../hooks/useProblemDetails'
 import type { useReviewState } from '../hooks/useReviewState'
 import { useRunnerStatus } from '../hooks/useRunnerStatus'
 import type { useSettings } from '../hooks/useSettings'
@@ -19,9 +20,10 @@ import type { useUserSolutions } from '../hooks/useUserSolutions'
 import { starterCode } from '../lib/runner/starterCode'
 import { TESTED_PROBLEM_IDS } from '../lib/runner/testSuites'
 import { nextUnsolvedProblemId, type SolveStatus } from '../lib/solveProgress'
-import type { Problem } from '../types'
+import type { ProblemSummary } from '../types'
 import { AnnotationEditorHost, type AnnotationEditorTarget } from './AnnotationEditorHost'
 import { LazyLoadBoundary } from './LazyLoadBoundary'
+import { ProblemLoading } from './ProblemLoading'
 import { SolutionEditorHost, type SolutionEditorTarget } from './SolutionEditorHost'
 
 // Its own chunk: CodeMirror + the workspace only download when a problem is
@@ -48,13 +50,13 @@ interface SolveViewProps {
 
 interface CategoryGroup {
   category: string
-  problems: Problem[]
+  problems: ProblemSummary[]
 }
 
 // Category order follows problems.json's own (roadmap) order, the same order
 // the rest of the app presents categories in.
-function groupByCategory(problems: Problem[]): CategoryGroup[] {
-  const groups = new Map<string, Problem[]>()
+function groupByCategory(problems: ProblemSummary[]): CategoryGroup[] {
+  const groups = new Map<string, ProblemSummary[]>()
   for (const problem of problems) {
     groups.set(problem.category, [...(groups.get(problem.category) ?? []), problem])
   }
@@ -118,8 +120,14 @@ export function SolveView({
   }
   const nextUnsolved = nextAfter(null)
 
-  const activeProblem = activeProblemId ? PROBLEMS_BY_ID.get(activeProblemId) : undefined
-  const nextAfterActive = activeProblem ? nextAfter(activeProblem.id) : undefined
+  const activeSummary = activeProblemId ? PROBLEMS_BY_ID.get(activeProblemId) : undefined
+  const nextAfterActive = activeSummary ? nextAfter(activeSummary.id) : undefined
+  // The open problem's write-up, plus the Next button's target prefetched so
+  // stepping to it doesn't stop on a loading screen.
+  const details = useProblemDetails(
+    [activeSummary?.id, nextAfterActive?.id].filter((id): id is string => id !== undefined),
+  )
+  const activeProblem = activeSummary ? details.problems.get(activeSummary.id) : undefined
   const activeStarter = activeProblem ? starterCode(activeProblem.solutionCode) : ''
 
   return (
@@ -172,6 +180,13 @@ export function SolveView({
         ))}
       </div>
 
+      {activeSummary && !activeProblem && (
+        <ProblemLoading
+          className="solve-overlay"
+          hasFailed={details.failedIds.has(activeSummary.id)}
+          onClose={closeProblem}
+        />
+      )}
       {activeProblem && (
         <LazyLoadBoundary
           fallback={

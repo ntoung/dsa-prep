@@ -1,12 +1,12 @@
 import { Search, X } from 'lucide-react'
 import { useState } from 'react'
-import type { Problem } from '../types'
+import type { ProblemSummary } from '../types'
 import { useEscapeToClose } from '../hooks/useEscapeToClose'
 
 const MAX_RESULTS = 8
 
 interface ProblemSearchProps {
-  problems: Problem[]
+  problems: readonly ProblemSummary[]
   onSelect: (id: string) => void
   onClose: () => void
 }

@@ -16,7 +16,7 @@ import {
 import { type ReactNode, useEffect, useState } from 'react'
 import { ALL_PROBLEMS, PROBLEMS_BY_ID } from '../data/problems'
 import { LESSONS, type Lesson, type PatternSnippet } from '../data/lessons'
-import type { Problem } from '../types'
+import type { ProblemSummary } from '../types'
 import type { useReviewState } from '../hooks/useReviewState'
 import type { useExcludedProblems } from '../hooks/useExcludedProblems'
 import type { useNotes } from '../hooks/useNotes'
@@ -26,9 +26,11 @@ import type { useSettings } from '../hooks/useSettings'
 import { useEscapeToClose } from '../hooks/useEscapeToClose'
 import { useOverlayHistory } from '../hooks/useOverlayHistory'
 import { useTopicNotes } from '../hooks/useTopicNotes'
+import { useProblemDetails } from '../hooks/useProblemDetails'
 import { getSolution } from '../lib/getSolution'
 import { copyText } from '../lib/clipboard'
 import { LearnFlipCard } from './LearnFlipCard'
+import { ProblemLoading } from './ProblemLoading'
 import { NotesPanel } from './NotesPanel'
 import { NotesPanelHost } from './NotesPanelHost'
 import { SolutionEditorHost, type SolutionEditorTarget } from './SolutionEditorHost'
@@ -36,7 +38,7 @@ import { AnnotationEditorHost, type AnnotationEditorTarget } from './AnnotationE
 
 const MAX_HEAT_LEVEL = 4
 
-function problemsByCategory(category: string): Problem[] {
+function problemsByCategory(category: string): ProblemSummary[] {
   return ALL_PROBLEMS.filter((p) => p.category === category)
 }
 
@@ -135,6 +137,14 @@ export function LearnView({
   const activeLesson = activeCategory ? LESSONS.find((l) => l.category === activeCategory) : undefined
   const topicProblems = activeCategory ? ALL_PROBLEMS.filter((p) => p.category === activeCategory) : []
   const activeProblem = activeProblemId ? PROBLEMS_BY_ID.get(activeProblemId) : undefined
+  // The topic list copies/expands every row's solution, so an open topic
+  // loads all of its problems' write-ups; the open problem rides along.
+  const details = useProblemDetails(
+    activeProblemId && !topicProblems.some((p) => p.id === activeProblemId)
+      ? [...topicProblems.map((p) => p.id), activeProblemId]
+      : topicProblems.map((p) => p.id),
+  )
+  const activeProblemDetails = activeProblem ? details.problems.get(activeProblem.id) : undefined
 
   const openTopic = (category: string) => {
     setActiveCategory(category)
@@ -209,8 +219,10 @@ export function LearnView({
     copyText(snippet.code).then((ok) => ok && setCopiedSnippetName(snippet.name))
   }
 
-  const copyRowSolution = (p: Problem) => {
-    copyText(getSolution(p, settings.codeLanguage).code).then((ok) => ok && setCopiedRowId(p.id))
+  const copyRowSolution = (id: string) => {
+    const problem = details.problems.get(id)
+    if (!problem) return
+    copyText(getSolution(problem, settings.codeLanguage).code).then((ok) => ok && setCopiedRowId(id))
   }
 
   // Reviewing from here closes the overlay afterward, the same way a swipe
@@ -401,7 +413,8 @@ export function LearnView({
                     const expanded = expandedIds.has(p.id)
                     const hasNote = notes.hasNote(p.id)
                     const copied = copiedRowId === p.id
-                    const rowCode = getSolution(p, settings.codeLanguage).code
+                    const rowProblem = details.problems.get(p.id)
+                    const rowCode = rowProblem ? getSolution(rowProblem, settings.codeLanguage).code : null
                     return (
                       <div className="topic-problem-item" key={p.id}>
                         <div className="topic-problem-row">
@@ -437,7 +450,8 @@ export function LearnView({
                               className="icon-button icon-button-sm"
                               aria-label={copied ? 'Solution copied' : 'Copy solution to clipboard'}
                               title={copied ? 'Copied!' : 'Copy solution'}
-                              onClick={() => copyRowSolution(p)}
+                              disabled={rowCode === null}
+                              onClick={() => copyRowSolution(p.id)}
                             >
                               {copied ? (
                                 <Check size={16} strokeWidth={2} aria-hidden="true" />
@@ -471,11 +485,14 @@ export function LearnView({
                             />
                           </button>
                         </div>
-                        {expanded && (
-                          <pre className="solution-code topic-problem-solution">
-                            <code>{rowCode}</code>
-                          </pre>
-                        )}
+                        {expanded &&
+                          (rowCode === null ? (
+                            <ProblemLoading hasFailed={details.failedIds.has(p.id)} />
+                          ) : (
+                            <pre className="solution-code topic-problem-solution">
+                              <code>{rowCode}</code>
+                            </pre>
+                          ))}
                       </div>
                     )
                   })}
@@ -510,8 +527,10 @@ export function LearnView({
               </div>
             </div>
             <div className="detail-body learn-problem-body">
+              {activeProblemDetails ? (
+              <>
               <LearnFlipCard
-                problem={activeProblem}
+                problem={activeProblemDetails}
                 flipped={flipped}
                 onToggleFlip={toggleFlip}
                 onOpenNotes={() => setNotesOpenFor(activeProblem.id)}
@@ -554,6 +573,10 @@ export function LearnView({
                   <Check size={26} strokeWidth={2.5} aria-hidden="true" />
                 </button>
               </div>
+              </>
+              ) : (
+                <ProblemLoading hasFailed={details.failedIds.has(activeProblem.id)} onClose={closeProblem} />
+              )}
             </div>
             </motion.div>
           </div>

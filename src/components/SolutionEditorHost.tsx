@@ -1,4 +1,4 @@
-import type { Problem } from '../types'
+import type { ProblemSummary } from '../types'
 import type { useUserSolutions } from '../hooks/useUserSolutions'
 import type { useSolutionAnnotations } from '../hooks/useSolutionAnnotations'
 import { SolutionEditor } from './SolutionEditor'
@@ -12,7 +12,7 @@ export interface SolutionEditorTarget {
 
 interface SolutionEditorHostProps {
   target: SolutionEditorTarget | null
-  problems: Map<string, Problem>
+  problems: ReadonlyMap<string, ProblemSummary>
   userSolutions: ReturnType<typeof useUserSolutions>
   solutionAnnotations: ReturnType<typeof useSolutionAnnotations>
   onClose: () => void

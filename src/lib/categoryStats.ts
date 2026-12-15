@@ -1,12 +1,12 @@
 import type { ReviewRecord } from './spacedRepetition'
-import type { Problem } from '../types'
+import type { ProblemSummary } from '../types'
 
 // Average Leitner stage per category, counting an unreviewed problem as
 // stage 0. Shared by the practice queue (to weight weaker categories more
 // heavily) and Stats (to surface them) so "weak" means the same thing in
 // both places.
 export function averageStageByCategory(
-  problems: Problem[],
+  problems: readonly ProblemSummary[],
   reviewState: Record<string, ReviewRecord | undefined>,
 ): Map<string, number> {
   const totals = new Map<string, { sum: number; count: number }>()
