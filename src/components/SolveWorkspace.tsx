@@ -5,6 +5,7 @@
 import type { EditorView } from '@codemirror/view'
 import { ArrowRight, CheckCheck, CircleAlert, CircleCheck, LoaderCircle, Play, RefreshCw, RotateCcw, X } from 'lucide-react'
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useRunnerStatus } from '../hooks/useRunnerStatus'
 import type { useSolutionAnnotations } from '../hooks/useSolutionAnnotations'
 import { useTestSuite } from '../hooks/useTestSuite'
@@ -22,6 +23,7 @@ import { RunResults } from './RunResults'
 import { SolveDescription } from './SolveDescription'
 import { SolveNotes } from './SolveNotes'
 import { SolveSolution } from './SolveSolution'
+import { TabList } from './TabList'
 
 const TIME_LIMIT_MS = 5000
 const DRAFT_SAVE_DELAY_MS = 500
@@ -42,6 +44,18 @@ const NARROW_PANES: { id: NarrowPane; label: string }[] = [...LEFT_TABS, { id: '
 function isLeftTab(pane: NarrowPane): pane is LeftTab {
   return LEFT_TABS.some((tab) => tab.id === pane)
 }
+
+// Must match the max-width breakpoint in App.css that swaps the split layout
+// for top-level tabs - it decides which tab strip labels the panels.
+const NARROW_QUERY = '(max-width: 767px)'
+
+// Tab/panel ids for the ARIA tab pattern. Static: only one workspace is ever
+// open at a time.
+const LEFT_PANEL_ID = 'solve-left-panel'
+const leftTabId = (tab: LeftTab) => `solve-left-tab-${tab}`
+const narrowTabId = (pane: NarrowPane) => `solve-tab-${pane}`
+// Every left-pane tab on the top-level strip shows the same left-pane panel.
+const narrowPanelId = (pane: NarrowPane) => (isLeftTab(pane) ? LEFT_PANEL_ID : `solve-panel-${pane}`)
 
 interface SolveWorkspaceProps {
   problem: Problem
@@ -128,6 +142,13 @@ export default function SolveWorkspace({
     setLeftTab(next)
     if (isLeftTab(narrowPane)) setNarrowPane(next)
   }
+  // The editor and results panes are tab panels only on narrow screens; on
+  // wide ones they sit side by side with no tab strip controlling them.
+  const isNarrow = useMediaQuery(NARROW_QUERY)
+  const narrowPanelProps = (pane: 'code' | 'result') => ({
+    id: narrowPanelId(pane),
+    ...(isNarrow && { role: 'tabpanel', 'aria-labelledby': narrowTabId(pane) }),
+  })
   const viewRef = useRef<EditorView | null>(null)
   const codeRef = useRef(initialCode)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -310,36 +331,35 @@ export default function SolveWorkspace({
         </div>
       </header>
 
-      <nav className="solve-tabs" aria-label="Solve sections">
-        {NARROW_PANES.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            className={narrowPane === id ? 'is-active' : ''}
-            aria-pressed={narrowPane === id}
-            onClick={() => selectNarrowPane(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      <TabList
+        className="solve-tabs"
+        label="Solve sections"
+        tabs={NARROW_PANES}
+        selectedId={narrowPane}
+        onSelect={selectNarrowPane}
+        tabId={narrowTabId}
+        panelId={narrowPanelId}
+      />
 
       <main className="solve-split">
         <section className={`solve-pane solve-left${isLeftTab(narrowPane) ? ' is-active' : ''}`}>
-          <nav className="solve-left-tabs" aria-label="Problem sections">
-            {LEFT_TABS.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                className={leftTab === id ? 'is-active' : ''}
-                aria-pressed={leftTab === id}
-                onClick={() => selectLeftTab(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
-          <div className="solve-left-body">
+          <TabList
+            className="solve-left-tabs"
+            label="Problem sections"
+            tabs={LEFT_TABS}
+            selectedId={leftTab}
+            onSelect={selectLeftTab}
+            tabId={leftTabId}
+            panelId={() => LEFT_PANEL_ID}
+          />
+          {/* Labelled by whichever tab strip is showing: the top-level one
+              on narrow screens, the left pane's own one otherwise. */}
+          <div
+            className="solve-left-body"
+            id={LEFT_PANEL_ID}
+            role="tabpanel"
+            aria-labelledby={isNarrow ? narrowTabId(leftTab) : leftTabId(leftTab)}
+          >
             {leftTab === 'description' && (
               <SolveDescription
                 problem={problem}
@@ -365,7 +385,7 @@ export default function SolveWorkspace({
             )}
           </div>
         </section>
-        <section className={`solve-pane solve-code${narrowPane === 'code' ? ' is-active' : ''}`}>
+        <section className={`solve-pane solve-code${narrowPane === 'code' ? ' is-active' : ''}`} {...narrowPanelProps('code')}>
           <CodeEditor
             key={editorKey}
             initialValue={seed}
@@ -378,7 +398,7 @@ export default function SolveWorkspace({
           />
           <CodeSymbolRow viewRef={viewRef} />
         </section>
-        <section className={`solve-pane solve-result${narrowPane === 'result' ? ' is-active' : ''}`}>
+        <section className={`solve-pane solve-result${narrowPane === 'result' ? ' is-active' : ''}`} {...narrowPanelProps('result')}>
           <RunResults
             report={report}
             isRunning={isRunning}
