@@ -123,6 +123,10 @@ CDP simulation is necessary but not sufficient sign-off — see the gesture gotc
 This has been unreliable due to tunnel connectivity, confirmed via direct testing to be infrastructure flakiness, not app bugs.
 Don't sink excessive time re-diagnosing tunnel timeouts — a couple of retries is reasonable, then fall back to manual verification via chrome-devtools-axi (mobile viewport emulation, screenshots, real click/drag testing).
 
+## Backlog
+
+Open, non-urgent work (known limitations, deferred features) lives in `docs/BACKLOG.md`, prioritized P1–P3. Check it before starting related work, and remove an item in the same PR that resolves it.
+
 ## Review tooling
 
 Lavish (`lavish-axi`) is used in this project for HTML review artifacts (e.g. mocking up a UI change for sign-off before implementing it). On this machine, `lavish-axi` is globally `npm link`-ed to a local fork at `C:\Users\bish\Developer\lavish-axi` (fork: `github.com/ntoung/lavish-axi`, upstream: `github.com/kunchenguid/lavish-axi`) instead of the published npm package — so editing that fork and running `pnpm run build` there changes what every `lavish-axi` invocation does, on any project, immediately (no republish needed).
