@@ -1,20 +1,32 @@
 import { useCallback } from 'react'
 import { type Migration } from '../lib/versionedStorage'
-import { appendSubmission, normalizeSubmissions, solveStatus, type SolveStatus, type Submission } from '../lib/solveProgress'
+import {
+  appendSubmission,
+  normalizeSubmissions,
+  solveStatus,
+  suggestedEasyGrade,
+  type SolveStatus,
+  type Submission,
+} from '../lib/solveProgress'
 import { useVersionedState } from './useVersionedState'
 
 const SUBMISSIONS_KEY = 'dsa-prep:submissions'
-const SUBMISSIONS_VERSION = 1
+const SUBMISSIONS_VERSION = 2
 
 type SubmissionsState = Record<string, Submission[]>
 
-// v1 is the first version - this migration only runs for data written
-// without an envelope (version 0), and validates rather than trusts it.
-const SUBMISSIONS_MIGRATIONS: Migration<SubmissionsState>[] = [{ version: 1, migrate: normalizeSubmissions }]
+// v1: first version - only runs for data written without an envelope
+// (version 0), and validates rather than trusts it.
+// v2: adds Submission.solutionViewed; older submissions become `true`
+// (viewed), so pre-existing history never triggers a grade suggestion.
+const SUBMISSIONS_MIGRATIONS: Migration<SubmissionsState>[] = [
+  { version: 1, migrate: normalizeSubmissions },
+  { version: 2, migrate: normalizeSubmissions },
+]
 
 // Recent Submit results per problem (Run doesn't count - it only checks the
-// examples). Drives the picker's solved/attempted marks today and, later,
-// the Swipe grade suggestion from the code-editor plan.
+// examples). Drives the picker's solved/attempted marks and the Swipe
+// card's "easy" grade suggestion.
 export function useSubmissions() {
   const [state, setState] = useVersionedState(SUBMISSIONS_KEY, SUBMISSIONS_VERSION, SUBMISSIONS_MIGRATIONS, () => ({}))
 
@@ -27,5 +39,10 @@ export function useSubmissions() {
     [setState],
   )
 
-  return { getStatus, recordSubmission }
+  const getSuggestedEasyGrade = useCallback(
+    (problemId: string, lastReviewedAt: string | null): Submission | null => suggestedEasyGrade(state[problemId], lastReviewedAt),
+    [state],
+  )
+
+  return { getStatus, recordSubmission, getSuggestedEasyGrade }
 }

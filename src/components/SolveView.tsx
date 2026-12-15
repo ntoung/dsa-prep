@@ -121,48 +121,53 @@ export function SolveView({
 
   return (
     <div className="solve-view">
-      <h1 className="view-title">Solve</h1>
-      <p className="solve-summary">
-        {solvedCount} of {problems.length} solved · {testedCount} with tests so far
-      </p>
-      {nextUnsolved && (
-        <button type="button" className="solve-next-button" onClick={() => setActiveProblemId(nextUnsolved.id)}>
-          <span>
-            Next unsolved: <strong>{nextUnsolved.title}</strong>
-          </span>
-          <ArrowRight size={16} aria-hidden="true" />
-        </button>
-      )}
+      {/* Inert while a problem is open: the workspace below is a modal dialog
+          with its own <h1>, so the picker behind it (including its own
+          <h1>) leaves the accessibility tree and the tab order. */}
+      <div className="solve-picker" inert={isProblemOpen}>
+        <h1 className="view-title">Solve</h1>
+        <p className="solve-summary">
+          {solvedCount} of {problems.length} solved · {testedCount} with tests so far
+        </p>
+        {nextUnsolved && (
+          <button type="button" className="solve-next-button" onClick={() => setActiveProblemId(nextUnsolved.id)}>
+            <span>
+              Next unsolved: <strong>{nextUnsolved.title}</strong>
+            </span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        )}
 
-      {groups.map((group) => (
-        <section key={group.category} className="solve-category" aria-labelledby={`solve-cat-${group.category}`}>
-          <h2 id={`solve-cat-${group.category}`} className="solve-category-title">
-            {group.category}
-          </h2>
-          <ul className="solve-problem-list">
-            {group.problems.map((problem) => {
-              const status = submissions.getStatus(problem.id)
-              const { Icon, label } = STATUS_ICON[status]
-              const isTested = TESTED_PROBLEM_IDS.has(problem.id)
-              return (
-                <li key={problem.id}>
-                  <button
-                    type="button"
-                    className="solve-problem-row"
-                    aria-label={`${problem.title}, ${problem.difficulty}, ${label}${isTested ? '' : ', no tests yet'}`}
-                    onClick={() => setActiveProblemId(problem.id)}
-                  >
-                    <Icon size={16} className={`solve-status is-${status}`} aria-hidden="true" />
-                    <span className="solve-problem-title">{problem.title}</span>
-                    {!isTested && <span className="solve-untested-tag">no tests yet</span>}
-                    <span className={`difficulty-dot difficulty-dot-${problem.difficulty.toLowerCase()}`} aria-hidden="true" />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      ))}
+        {groups.map((group) => (
+          <section key={group.category} className="solve-category" aria-labelledby={`solve-cat-${group.category}`}>
+            <h2 id={`solve-cat-${group.category}`} className="solve-category-title">
+              {group.category}
+            </h2>
+            <ul className="solve-problem-list">
+              {group.problems.map((problem) => {
+                const status = submissions.getStatus(problem.id)
+                const { Icon, label } = STATUS_ICON[status]
+                const isTested = TESTED_PROBLEM_IDS.has(problem.id)
+                return (
+                  <li key={problem.id}>
+                    <button
+                      type="button"
+                      className="solve-problem-row"
+                      aria-label={`${problem.title}, ${problem.difficulty}, ${label}${isTested ? '' : ', no tests yet'}`}
+                      onClick={() => setActiveProblemId(problem.id)}
+                    >
+                      <Icon size={16} className={`solve-status is-${status}`} aria-hidden="true" />
+                      <span className="solve-problem-title">{problem.title}</span>
+                      {!isTested && <span className="solve-untested-tag">no tests yet</span>}
+                      <span className={`difficulty-dot difficulty-dot-${problem.difficulty.toLowerCase()}`} aria-hidden="true" />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
 
       {activeProblem && (
         <LazyLoadBoundary

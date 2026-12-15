@@ -27,6 +27,7 @@ import { useEscapeToClose } from '../hooks/useEscapeToClose'
 import { useOverlayHistory } from '../hooks/useOverlayHistory'
 import { useTopicNotes } from '../hooks/useTopicNotes'
 import { getSolution } from '../lib/getSolution'
+import { copyText } from '../lib/clipboard'
 import { LearnFlipCard } from './LearnFlipCard'
 import { NotesPanel } from './NotesPanel'
 import { NotesPanelHost } from './NotesPanelHost'
@@ -205,11 +206,11 @@ export function LearnView({
   }, [copiedSnippetName])
 
   const copyPatternCode = (snippet: PatternSnippet) => {
-    navigator.clipboard.writeText(snippet.code).then(() => setCopiedSnippetName(snippet.name))
+    copyText(snippet.code).then((ok) => ok && setCopiedSnippetName(snippet.name))
   }
 
   const copyRowSolution = (p: Problem) => {
-    navigator.clipboard.writeText(getSolution(p, settings.codeLanguage).code).then(() => setCopiedRowId(p.id))
+    copyText(getSolution(p, settings.codeLanguage).code).then((ok) => ok && setCopiedRowId(p.id))
   }
 
   // Reviewing from here closes the overlay afterward, the same way a swipe
