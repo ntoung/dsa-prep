@@ -5,6 +5,7 @@
 import builtins
 import copy
 import functools
+import gc
 import io
 import json
 import sys
@@ -126,22 +127,6 @@ from heapq import heapify, heappop, heappush, heappushpop, heapreplace
 from math import inf
 from typing import *
 """
-
-
-# User code shares one interpreter with the harness and with every later run
-# in the same worker, so `builtins.len = ...` (or deleting a builtin) would
-# leak into them. builtins is snapshotted here, at load, and put back after
-# every run - one pass over ~160 entries, so it's cheap.
-_BUILTINS_SNAPSHOT = dict(builtins.__dict__)
-
-
-def _restore_builtins() -> None:
-    current = builtins.__dict__
-    for name in [name for name in current if name not in _BUILTINS_SNAPSHOT]:
-        del current[name]
-    for name, value in _BUILTINS_SNAPSHOT.items():
-        if current.get(name, _BUILTINS_SNAPSHOT) is not value:
-            current[name] = value
 
 
 def _fresh_namespace(name: str) -> dict:
@@ -362,8 +347,10 @@ def run_script(code: str) -> str:
         error, error_line = _user_frames_traceback(exc)
     finally:
         sys.stdout = previous_stdout
-        _restore_builtins()
+        _restore_interpreter()
         dismantle_namespace(namespace)
+    # Serialized only after the restore, so a run that broke `json` (or
+    # anything json relies on) still gets a valid payload back.
     return json.dumps({
         "script": {
             "stdout": stdout.getvalue(),
@@ -400,17 +387,19 @@ def _load_code(code: str, stdout: io.StringIO) -> dict:
         with _Capture(stdout):
             exec(compile(code, USER_FILENAME, "exec"), namespace)
     except BaseException:
+        # Restored before teardown: dismantle() relies on the stdlib too.
+        _restore_interpreter()
         dismantle_namespace(namespace)
         raise
     return namespace
 
 
-def _setup_error(exc: BaseException, stdout: str = "") -> str:
+def _setup_error(exc: BaseException, stdout: str = "") -> dict:
     if isinstance(exc, _MissingEntry):
         message, line = str(exc), None
     else:
         message, line = _user_frames_traceback(exc)
-    return json.dumps({"setupError": message, "errorLine": line, "stdout": stdout})
+    return {"setupError": message, "errorLine": line, "stdout": stdout}
 
 
 def _error_message(exc: BaseException) -> tuple[str, int | None]:
@@ -424,6 +413,11 @@ def _error_message(exc: BaseException) -> tuple[str, int | None]:
 def run_suite(code: str, spec_json: str, tests_json: str) -> str:
     spec = json.loads(spec_json)
     tests = json.loads(tests_json)
+    # Serialized only once the interpreter is restored - see run_script.
+    return json.dumps(_suite_payload(code, spec, tests))
+
+
+def _suite_payload(code: str, spec: dict, tests: list) -> dict:
     # Module-level prints (and any from a LeetCode-style Solution.__init__
     # run by the entry-point check) are collected here, so they're shown
     # whether loading succeeds or fails with a setup error.
@@ -431,7 +425,6 @@ def run_suite(code: str, spec_json: str, tests_json: str) -> str:
     try:
         namespace = _load_code(code, load_stdout)
     except BaseException as exc:
-        _restore_builtins()
         return _setup_error(exc, load_stdout.getvalue())
     try:
         # Entry-point checks may instantiate a `Solution` class, whose
@@ -445,9 +438,9 @@ def run_suite(code: str, spec_json: str, tests_json: str) -> str:
         if results:
             # Module-level prints ran before any test: show them on the first.
             results[0]["stdout"] = load_stdout.getvalue() + results[0]["stdout"]
-        return json.dumps({"results": results})
+        return {"results": results}
     finally:
-        _restore_builtins()
+        _restore_interpreter()
         # Deep structures left in user globals - see dismantle().
         dismantle_namespace(namespace)
 
@@ -488,12 +481,9 @@ def compute_expected(code: str, spec_json: str, cases_json: str) -> str:
     expected values in src/data/tests are derived, not hand-written."""
     spec = json.loads(spec_json)
     cases = json.loads(cases_json)
-    try:
-        # Module-level prints are dropped: only the answers matter here.
-        namespace = _load_code(code, io.StringIO())
-    except BaseException:
-        _restore_builtins()
-        raise
+    # Module-level prints are dropped: only the answers matter here.
+    # (_load_code restores the interpreter itself if loading raises.)
+    namespace = _load_code(code, io.StringIO())
     try:
         _check_entry_points(namespace, spec)
         expected = []
@@ -503,7 +493,93 @@ def compute_expected(code: str, spec_json: str, cases_json: str) -> str:
                 expected.append(_execute_case(namespace, spec, args))
             except BaseException as exc:
                 raise RuntimeError(f"reference solution failed on case {index} {case['args']!r}: {exc!r}") from exc
-        return json.dumps(expected)
     finally:
-        _restore_builtins()
+        _restore_interpreter()
         dismantle_namespace(namespace)
+    return json.dumps(expected)
+
+
+# --- Interpreter isolation -------------------------------------------------
+# User code shares one interpreter with the harness and with every later run
+# in the same worker, so `builtins.len = ...`, `json.dumps = ...`,
+# `sys.stderr = ...`, `gc.disable()` or a `sys.settrace` hook would otherwise
+# leak into every later run until the worker restarts. The state below is
+# snapshotted at the very end of loading (after functools/sys are patched
+# above) and put back after every run: before teardown, since dismantle()
+# relies on the stdlib too, and before the payload is serialized.
+#
+# This protects against honest mistakes and casual monkeypatching, not
+# against hostile code: in-place mutation of a module's objects (appending to
+# a module-level list), modules outside this list, and the harness's own
+# globals (reachable via `import __main__`) are not covered.
+PROTECTED_MODULES = (
+    # Used by the harness and harness_types.py.
+    "builtins", "sys", "gc", "copy", "functools", "io", "json", "json.decoder",
+    "json.encoder", "json.scanner", "time", "traceback", "linecache", "enum", "types",
+    # Pre-imported into user code (PRELUDE).
+    "bisect", "collections", "heapq", "itertools", "math", "string", "typing",
+)
+exec(PRELUDE, {})  # every PRELUDE module must be imported before the snapshot
+
+_IMMUTABLE_TYPE_FLAG = 1 << 8  # Py_TPFLAGS_IMMUTABLETYPE
+
+
+def _defined_classes(module) -> list:
+    # Pure-Python classes a module defines (collections.Counter, ...) can be
+    # monkeypatched too (Counter.most_common = ...), so their own attributes
+    # are snapshotted as well. C types can't be patched and are skipped.
+    return [
+        value for value in vars(module).values()
+        if isinstance(value, type)
+        and value.__module__ == module.__name__
+        and not value.__flags__ & _IMMUTABLE_TYPE_FLAG
+    ]
+
+
+_MODULE_SNAPSHOTS = [(sys.modules[name], dict(vars(sys.modules[name]))) for name in PROTECTED_MODULES]
+_CLASS_SNAPSHOTS = [(cls, dict(vars(cls))) for module, _ in _MODULE_SNAPSHOTS for cls in _defined_classes(module)]
+_GC_WAS_ENABLED = gc.isenabled()
+_GC_THRESHOLD = gc.get_threshold()
+_INT_MAX_STR_DIGITS = sys.get_int_max_str_digits()
+# Bound now, so user code replacing them on the module can't affect a restore.
+_settrace, _setprofile, _set_int_max_str_digits = sys.settrace, sys.setprofile, sys.set_int_max_str_digits
+_gc_enable, _gc_disable, _gc_set_threshold = gc.enable, gc.disable, gc.set_threshold
+_MISSING = object()
+
+
+def _restore_dict(current: dict, snapshot: dict) -> None:
+    for name in [name for name in current if name not in snapshot]:
+        del current[name]
+    for name, value in snapshot.items():
+        if current.get(name, _MISSING) is not value:
+            current[name] = value
+
+
+def _restore_class(cls: type, snapshot: dict) -> None:
+    # A class __dict__ is a read-only mappingproxy: go through setattr.
+    current = vars(cls)
+    for name in [name for name in current if name not in snapshot]:
+        delattr(cls, name)
+    for name, value in snapshot.items():
+        if current.get(name, _MISSING) is not value:
+            setattr(cls, name, value)
+
+
+def _restore_interpreter() -> None:
+    # Hooks first: a trace function would otherwise run on every line of
+    # the restore itself.
+    _settrace(None)
+    _setprofile(None)
+    for module, snapshot in _MODULE_SNAPSHOTS:
+        # sys's dict covers sys.stdout/stderr/stdin and replaced sys functions.
+        _restore_dict(vars(module), snapshot)
+        sys.modules[module.__name__] = module
+    for cls, snapshot in _CLASS_SNAPSHOTS:
+        _restore_class(cls, snapshot)
+    _original_setrecursionlimit(_DEFAULT_RECURSION_LIMIT * _RECURSION_FRAME_FACTOR)
+    if _GC_WAS_ENABLED:
+        _gc_enable()
+    else:
+        _gc_disable()
+    _gc_set_threshold(*_GC_THRESHOLD)
+    _set_int_max_str_digits(_INT_MAX_STR_DIGITS)
