@@ -7,6 +7,7 @@
 # that JSON and real node objects, so test files stay readable and
 # language-neutral while user code receives (and returns) actual nodes.
 import enum
+import random
 import sys
 import types
 from collections import deque
@@ -27,7 +28,13 @@ MAX_SERIALIZED_NODES = 100_000
 # {"$repeat": [value, count]} keep performance tests small on disk.
 # {"$bst": [lo, hi]} is the LeetCode level order of a height-balanced BST over
 # range(lo, hi) - LeetCode-sized trees that stay ~log2(n) deep, so recursive
-# solutions never get near the default recursion limit.
+# solutions never get near the default recursion limit. An extra
+# "swap": [a, b] key exchanges the values a and b afterwards (same shape,
+# BST property broken) for large invalid-BST cases.
+# {"$text": [pattern, length]} is `pattern` repeated and cut to exactly
+# `length` characters; {"$randtext": [alphabet, length, seed]} is `length`
+# characters drawn from `alphabet` by random.Random(seed) - long strings
+# without megabyte-sized suite files, reproducible for a given seed.
 def _balanced_bst_level_order(lo: int, hi: int) -> list:
     values, queue = [], deque([(lo, hi)])
     while queue:
@@ -43,13 +50,43 @@ def _balanced_bst_level_order(lo: int, hi: int) -> list:
     return values
 
 
+def _swap_values(level_order: list, a, b) -> list:
+    if a == b or a not in level_order or b not in level_order:
+        raise ValueError(f"$bst swap needs two distinct values in the tree, got {a!r} and {b!r}")
+    i, j = level_order.index(a), level_order.index(b)
+    swapped = list(level_order)
+    swapped[i], swapped[j] = b, a
+    return swapped
+
+
+def _repeat_text(pattern: str, length: int) -> str:
+    if length < 0 or (length > 0 and not pattern):
+        raise ValueError(f"$text needs a non-empty pattern and a length >= 0, got {pattern!r}, {length!r}")
+    if length == 0:
+        return ""
+    return (pattern * (length // len(pattern) + 1))[:length]
+
+
+def _random_text(alphabet: str, length: int, seed: int) -> str:
+    if length < 0 or (length > 0 and not alphabet):
+        raise ValueError(f"$randtext needs a non-empty alphabet and a length >= 0, got {alphabet!r}, {length!r}")
+    return "".join(random.Random(seed).choices(alphabet, k=length))
+
+
 def expand_args(value):
     if isinstance(value, dict):
         if set(value) == {"$range"}:
             return list(range(*value["$range"]))
-        if set(value) == {"$bst"}:
+        if set(value) in ({"$bst"}, {"$bst", "swap"}):
             lo, hi = value["$bst"]
-            return _balanced_bst_level_order(lo, hi)
+            level_order = _balanced_bst_level_order(lo, hi)
+            if "swap" in value:
+                return _swap_values(level_order, *value["swap"])
+            return level_order
+        if set(value) == {"$text"}:
+            return _repeat_text(*value["$text"])
+        if set(value) == {"$randtext"}:
+            return _random_text(*value["$randtext"])
         if set(value) == {"$repeat"}:
             item, count = value["$repeat"]
             return [expand_args(item) for _ in range(count)]

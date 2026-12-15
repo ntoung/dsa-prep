@@ -8,6 +8,9 @@
   "tests": [
     {"args":["",""],"expected":true},
     {"args":["a","ab"],"expected":false},
-    {"args":["aacc","ccac"],"expected":false}
+    {"args":["aacc","ccac"],"expected":false},
+    {"args":[{"$text":["abc",49998]},{"$text":["cab",49998]}],"expected":true},
+    {"args":[{"$text":["abc",50000]},{"$text":["cab",50000]}],"expected":false},
+    {"args":[{"$randtext":["abcdefghijklmnopqrstuvwxyz",50000,8]},{"$randtext":["abcdefghijklmnopqrstuvwxyz",50000,9]}],"expected":false}
   ]
 }

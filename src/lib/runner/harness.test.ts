@@ -447,8 +447,9 @@ describe('harness behavior', () => {
     expect(outcome.kind === 'results' && outcome.results[0].status).toBe('pass')
   })
 
+  const expand = (value: unknown) => JSON.parse(pyodide.runPython(`import json\njson.dumps(expand_args(json.loads(${JSON.stringify(JSON.stringify(value))})))`) as string)
+
   it('expands {"$bst": [lo, hi]} to the level order of a balanced BST over range(lo, hi)', () => {
-    const expand = (value: unknown) => JSON.parse(pyodide.runPython(`import json\njson.dumps(expand_args(json.loads(${JSON.stringify(JSON.stringify(value))})))`) as string)
     expect(expand({ $bst: [1, 8] })).toEqual([4, 2, 6, 1, 3, 5, 7])
     expect(expand({ $bst: [0, 0] })).toEqual([])
     expect(expand({ $bst: [1, 5] })).toEqual([3, 2, 4, 1])
@@ -457,6 +458,62 @@ describe('harness behavior', () => {
       { args: [{ $bst: [0, 10_000] }, 9_999], expected: 9_998 },
     ])
     expect(big.kind === 'results' && big.results[0].status).toBe('pass')
+  })
+
+  it('swaps two values of a {"$bst"} tree, keeping its shape', () => {
+    expect(expand({ $bst: [1, 8], swap: [4, 5] })).toEqual([5, 2, 6, 1, 3, 4, 7])
+    expect(expand({ $bst: [1, 8], swap: [7, 1] })).toEqual([4, 2, 6, 7, 3, 5, 1])
+    for (const swap of [[4, 4], [4, 99]]) {
+      expect(() => expand({ $bst: [1, 8], swap })).toThrow(/swap needs two distinct values in the tree/)
+    }
+  })
+
+  it('builds large invalid BSTs that a parent/child-only check wrongly accepts', () => {
+    const localOnly = [
+      'def is_valid_bst(root):',
+      '    stack = [root] if root else []',
+      '    while stack:',
+      '        node = stack.pop()',
+      '        if node.left:',
+      '            if node.left.val >= node.val:',
+      '                return False',
+      '            stack.append(node.left)',
+      '        if node.right:',
+      '            if node.right.val <= node.val:',
+      '                return False',
+      '            stack.append(node.right)',
+      '    return True',
+    ].join('\n')
+    const spec: SuiteSpec = { entryPoint: 'is_valid_bst', argTypes: ['TreeNode'] }
+    const cases = [{ args: [{ $bst: [0, 10_000], swap: [5_000, 5_001] }], expected: false }, { args: [{ $bst: [0, 10_000], swap: [1_250, 1_251] }], expected: false }]
+    const reference = runSuite(PROBLEMS_BY_ID.get('validate-binary-search-tree')!.solutionCode, spec, cases)
+    const buggy = runSuite(localOnly, spec, cases)
+    expect(reference.kind === 'results' && reference.results.map((result) => result.status)).toEqual(['pass', 'pass'])
+    expect(buggy.kind === 'results' && buggy.results.map((result) => result.status)).toEqual(['fail', 'fail'])
+  })
+
+  it('expands {"$text": [pattern, length]} to pattern repeated and cut to exactly length characters', () => {
+    expect(expand({ $text: ['abc', 7] })).toEqual('abcabca')
+    expect(expand({ $text: ['abc', 2] })).toEqual('ab')
+    expect(expand({ $text: ['abc', 0] })).toEqual('')
+    expect(expand({ $text: ['', 0] })).toEqual('')
+    expect(expand([{ $text: ['x', 3] }, 1])).toEqual(['xxx', 1])
+    expect(expand({ $text: ['ab', 100_000] })).toHaveLength(100_000)
+    expect(() => expand({ $text: ['', 5] })).toThrow(/\$text needs a non-empty pattern/)
+    expect(() => expand({ $text: ['a', -1] })).toThrow(/\$text needs a non-empty pattern/)
+  })
+
+  it('expands {"$randtext": [alphabet, length, seed]} reproducibly', () => {
+    // Pinned: suites' expected values depend on this exact output, so a
+    // change in the generator (or Python's random) must fail loudly here.
+    expect(expand({ $randtext: ['ab', 12, 1] })).toEqual('abbaaabbaaba')
+    expect(expand({ $randtext: ['ab', 12, 1] })).toEqual(expand({ $randtext: ['ab', 12, 1] }))
+    expect(expand({ $randtext: ['ab', 12, 2] })).not.toEqual('abbaaabbaaba')
+    const long = expand({ $randtext: ['xyz', 50_000, 7] }) as string
+    expect(long).toHaveLength(50_000)
+    expect(new Set(long)).toEqual(new Set('xyz'))
+    expect(expand({ $randtext: ['', 0, 1] })).toEqual('')
+    expect(() => expand({ $randtext: ['', 3, 1] })).toThrow(/\$randtext needs a non-empty alphabet/)
   })
 
   it('runs a whole file in script mode and returns what it printed', () => {
