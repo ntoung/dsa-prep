@@ -25,10 +25,31 @@ MAX_SERIALIZED_NODES = 100_000
 # --- Compact large inputs --------------------------------------------------
 # {"$range": [start, stop]} / {"$range": [start, stop, step]} and
 # {"$repeat": [value, count]} keep performance tests small on disk.
+# {"$bst": [lo, hi]} is the LeetCode level order of a height-balanced BST over
+# range(lo, hi) - LeetCode-sized trees that stay ~log2(n) deep, so recursive
+# solutions never get near the default recursion limit.
+def _balanced_bst_level_order(lo: int, hi: int) -> list:
+    values, queue = [], deque([(lo, hi)])
+    while queue:
+        start, stop = queue.popleft()
+        if start >= stop:
+            values.append(None)
+            continue
+        mid = (start + stop) // 2
+        values.append(mid)
+        queue.extend(((start, mid), (mid + 1, stop)))
+    while values and values[-1] is None:
+        values.pop()
+    return values
+
+
 def expand_args(value):
     if isinstance(value, dict):
         if set(value) == {"$range"}:
             return list(range(*value["$range"]))
+        if set(value) == {"$bst"}:
+            lo, hi = value["$bst"]
+            return _balanced_bst_level_order(lo, hi)
         if set(value) == {"$repeat"}:
             item, count = value["$repeat"]
             return [expand_args(item) for _ in range(count)]
@@ -233,9 +254,15 @@ def _serialize_random_list(head, forbidden_ids: set):
     index_of = {id(n): i for i, n in enumerate(nodes)}
     result = []
     for n in nodes:
-        if n.random is not None and id(n.random) in forbidden_ids:
+        if n.random is None:
+            result.append([n.val, None])
+            continue
+        if id(n.random) in forbidden_ids:
             return NOT_A_COPY
-        result.append([n.val, index_of.get(id(n.random)) if n.random is not None else None])
+        if id(n.random) not in index_of:
+            # Serializing it as null would wrongly pass wherever null is expected.
+            raise ShapeError(f"node {len(result)}'s random pointer points to a node that is not in the returned list")
+        result.append([n.val, index_of[id(n.random)]])
     return result
 
 

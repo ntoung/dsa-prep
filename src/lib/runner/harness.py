@@ -2,6 +2,7 @@
 # each run calls run_tests() with the user's code and a JSON test payload, and
 # gets a JSON string back. Every run uses a fresh namespace so state from a
 # previous run (globals, class attributes) can never leak into the next one.
+import builtins
 import copy
 import functools
 import io
@@ -127,6 +128,22 @@ from typing import *
 """
 
 
+# User code shares one interpreter with the harness and with every later run
+# in the same worker, so `builtins.len = ...` (or deleting a builtin) would
+# leak into them. builtins is snapshotted here, at load, and put back after
+# every run - one pass over ~160 entries, so it's cheap.
+_BUILTINS_SNAPSHOT = dict(builtins.__dict__)
+
+
+def _restore_builtins() -> None:
+    current = builtins.__dict__
+    for name in [name for name in current if name not in _BUILTINS_SNAPSHOT]:
+        del current[name]
+    for name, value in _BUILTINS_SNAPSHOT.items():
+        if current.get(name, _BUILTINS_SNAPSHOT) is not value:
+            current[name] = value
+
+
 def _fresh_namespace(name: str) -> dict:
     # The recursion limit is interpreter-wide, so a previous run's
     # sys.setrecursionlimit would otherwise leak into this one.
@@ -165,28 +182,62 @@ def _sort_key(value) -> str:
 FLOAT_TOLERANCE = 1e-5
 
 
-def _approx_equal(got, expected) -> bool:
-    if isinstance(got, (int, float)) and isinstance(expected, (int, float)) and not isinstance(got, bool):
-        return abs(got - expected) <= FLOAT_TOLERANCE * max(1.0, abs(expected))
+def _equal(got, expected, numbers_equal) -> bool:
+    # Structural ==, except that a bool never equals a number at any depth:
+    # Python's True == 1 would otherwise let [True, False] pass for [1, 0]
+    # (and vice versa). int vs float (3 vs 3.0) is left to numbers_equal.
+    # Plain loops rather than all(...) so deep values don't recurse through C.
+    if isinstance(got, bool) or isinstance(expected, bool):
+        return type(got) is type(expected) and got == expected
+    if isinstance(got, (int, float)) and isinstance(expected, (int, float)):
+        return numbers_equal(got, expected)
     if isinstance(got, list) and isinstance(expected, list):
-        return len(got) == len(expected) and all(_approx_equal(g, e) for g, e in zip(got, expected))
+        if len(got) != len(expected):
+            return False
+        for g, e in zip(got, expected):
+            if not _equal(g, e, numbers_equal):
+                return False
+        return True
+    if isinstance(got, dict) and isinstance(expected, dict):
+        if got.keys() != expected.keys():
+            return False
+        for key, value in got.items():
+            if not _equal(value, expected[key], numbers_equal):
+                return False
+        return True
     return got == expected
+
+
+def _exact_numbers(got, expected) -> bool:
+    return got == expected
+
+
+def _close_numbers(got, expected) -> bool:
+    return abs(got - expected) <= FLOAT_TOLERANCE * max(1.0, abs(expected))
+
+
+def _strict_equal(got, expected) -> bool:
+    return _equal(got, expected, _exact_numbers)
+
+
+def _approx_equal(got, expected) -> bool:
+    return _equal(got, expected, _close_numbers)
 
 
 def _matches(got, expected, spec: dict, args: list) -> bool:
     mode = spec.get("compare", "exact")
     if mode == "unordered" and isinstance(got, list) and isinstance(expected, list):
-        return sorted(got, key=_sort_key) == sorted(expected, key=_sort_key)
+        return _strict_equal(sorted(got, key=_sort_key), sorted(expected, key=_sort_key))
     if mode == "unordered-deep" and isinstance(got, list) and isinstance(expected, list):
         def canon(groups):
             inner = [sorted(g, key=_sort_key) if isinstance(g, list) else g for g in groups]
             return sorted(inner, key=_sort_key)
-        return canon(got) == canon(expected)
+        return _strict_equal(canon(got), canon(expected))
     if mode == "float":
         return _approx_equal(got, expected)
     if mode == "validator":
         return bool(VALIDATORS[spec["validator"]](args, got, expected))
-    return got == expected
+    return _strict_equal(got, expected)
 
 
 def _snake_to_camel(name: str) -> str:
@@ -311,6 +362,7 @@ def run_script(code: str) -> str:
         error, error_line = _user_frames_traceback(exc)
     finally:
         sys.stdout = previous_stdout
+        _restore_builtins()
         dismantle_namespace(namespace)
     return json.dumps({
         "script": {
@@ -322,14 +374,21 @@ def run_script(code: str) -> str:
     })
 
 
-def _load_code(code: str) -> dict:
+def _load_code(code: str) -> tuple[dict, str]:
+    """Executes the user's file; returns its namespace and whatever it
+    printed at module level (top-level prints, debug output in class bodies)."""
     namespace = _fresh_namespace("solution")
+    stdout = io.StringIO()
+    previous_stdout = sys.stdout
+    sys.stdout = stdout
     try:
         exec(compile(code, USER_FILENAME, "exec"), namespace)
     except BaseException:
         dismantle_namespace(namespace)
         raise
-    return namespace
+    finally:
+        sys.stdout = previous_stdout
+    return namespace, stdout.getvalue()
 
 
 def _setup_error(exc: BaseException) -> str:
@@ -353,16 +412,22 @@ def run_suite(code: str, spec_json: str, tests_json: str) -> str:
     # Entry-point checks are inside the try too: they may instantiate a
     # LeetCode-style `Solution` class, whose __init__ is user code that can raise.
     try:
-        namespace = _load_code(code)
+        namespace, load_stdout = _load_code(code)
     except BaseException as exc:
+        _restore_builtins()
         return _setup_error(exc)
     try:
         try:
             _check_entry_points(namespace, spec)
         except BaseException as exc:
             return _setup_error(exc)
-        return json.dumps({"results": _run_tests(namespace, spec, tests)})
+        results = _run_tests(namespace, spec, tests)
+        if results:
+            # Module-level prints ran before any test: show them on the first.
+            results[0]["stdout"] = load_stdout + results[0]["stdout"]
+        return json.dumps({"results": results})
     finally:
+        _restore_builtins()
         # Deep structures left in user globals - see dismantle().
         dismantle_namespace(namespace)
 
@@ -403,7 +468,12 @@ def compute_expected(code: str, spec_json: str, cases_json: str) -> str:
     expected values in src/data/tests are derived, not hand-written."""
     spec = json.loads(spec_json)
     cases = json.loads(cases_json)
-    namespace = _load_code(code)
+    try:
+        # Module-level prints are dropped: only the answers matter here.
+        namespace, _ = _load_code(code)
+    except BaseException:
+        _restore_builtins()
+        raise
     try:
         _check_entry_points(namespace, spec)
         expected = []
@@ -415,4 +485,5 @@ def compute_expected(code: str, spec_json: str, cases_json: str) -> str:
                 raise RuntimeError(f"reference solution failed on case {index} {case['args']!r}: {exc!r}") from exc
         return json.dumps(expected)
     finally:
+        _restore_builtins()
         dismantle_namespace(namespace)

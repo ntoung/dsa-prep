@@ -216,6 +216,25 @@ describe('typed suites (LeetCode-notation adapters) against reference solutions'
     expect(outcome.kind === 'results' && outcome.results[0]).toMatchObject({ status: 'fail', got: '<returned the original nodes, not a copy>' })
   })
 
+  it('rejects a random pointer to a node outside the returned list (even when null is expected)', () => {
+    const stray = [
+      'class Node:',
+      '    def __init__(self, x, next=None, random=None):',
+      '        self.val, self.next, self.random = x, next, random',
+      'def copy_random_list(head):',
+      '    a, b = Node(7), Node(13)',
+      '    a.next = b',
+      '    a.random = Node(99)',
+      '    b.random = a',
+      '    return a',
+    ].join('\n')
+    const outcome = runSuite(stray, { entryPoint: 'copy_random_list', argTypes: ['RandomListNode'], returnType: 'RandomListNode' }, [
+      { args: [[[7, null], [13, 0]]], expected: [[7, null], [13, 0]] },
+    ])
+    expect(outcome.kind === 'results' && outcome.results[0].status).not.toBe('pass')
+    expect(outcome.kind === 'results' && outcome.results[0].error).toContain('random pointer')
+  })
+
   it('explains a wrong-shaped return value instead of a bare traceback', () => {
     const outcome = runSuite('def reverse_list(head):\n    return [1]\n', { entryPoint: 'reverse_list', argTypes: ['ListNode'], returnType: 'ListNode' }, [
       { args: [[1]], expected: [1] },
@@ -372,6 +391,72 @@ describe('harness behavior', () => {
   ])('compare mode %s: %j vs %j -> %s', (mode, got, expected, shouldPass) => {
     const outcome = runTests(`def f():\n    return ${JSON.stringify(got)}\n`, 'f', mode, [{ args: [], expected }])
     expect(outcome.kind === 'results' && outcome.results[0].status).toBe(shouldPass ? 'pass' : 'fail')
+  })
+
+  it.each<[CompareMode, string, unknown]>([
+    ['exact', '[True, False]', [1, 0]],
+    ['exact', '[1, 0]', [true, false]],
+    ['exact', '[[True]]', [[1]]],
+    ['exact', 'True', 1],
+    ['unordered', '[True, False]', [0, 1]],
+    ['unordered', '[1, 0]', [false, true]],
+    ['unordered-deep', '[[True], [False]]', [[0], [1]]],
+    ['float', '[True, 0.0]', [1.0, 0.0]],
+    ['float', '1.0', true],
+  ])('compare mode %s: a bool never equals a number (%s vs %j)', (mode, got, expected) => {
+    const outcome = runTests(`def f():\n    return ${got}\n`, 'f', mode, [{ args: [], expected }])
+    expect(outcome.kind === 'results' && outcome.results[0].status).toBe('fail')
+  })
+
+  it.each<[CompareMode, string, unknown]>([
+    ['exact', '[3.0, [2.0]]', [3, [2]]],
+    ['unordered', '[2.0, 1]', [1, 2]],
+    ['float', '[True, False]', [true, false]],
+  ])('compare mode %s: int vs float (and bool vs bool) still match (%s vs %j)', (mode, got, expected) => {
+    const outcome = runTests(`def f():\n    return ${got}\n`, 'f', mode, [{ args: [], expected }])
+    expect(outcome.kind === 'results' && outcome.results[0].status).toBe('pass')
+  })
+
+  it('keeps module-level prints in suite mode, on the first test result', () => {
+    const code = 'print("loading")\ndef f(x):\n    print("x =", x)\n    return x\n'
+    const outcome = runTests(code, 'f', 'exact', [{ args: [1], expected: 1 }, { args: [2], expected: 2 }])
+    expect(outcome.kind === 'results' && outcome.results.map((r) => r.stdout)).toEqual(['loading\nx = 1\n', 'x = 2\n'])
+  })
+
+  it('still computes expected values when the reference prints at module level', () => {
+    const expected = JSON.parse(
+      pyodide.globals.get('compute_expected')('print("noise")\ndef f():\n    return 7\n', JSON.stringify({ entryPoint: 'f' }), JSON.stringify([{ args: [] }])) as string,
+    )
+    expect(expected).toEqual([7])
+  })
+
+  it('restores builtins monkeypatched by a previous run', () => {
+    const vandal = [
+      'import builtins',
+      'builtins.len = lambda x: 42',
+      'builtins.harness_leak = 1',
+      'del builtins.abs',
+      'def f():',
+      '    return 1',
+    ].join('\n')
+    runTests(vandal, 'f', 'exact', [{ args: [], expected: 1 }])
+    runScript(vandal.replace('def f():\n    return 1', 'print("vandalized")'))
+    pyodide.globals.get('compute_expected')(vandal, JSON.stringify({ entryPoint: 'f' }), JSON.stringify([{ args: [] }]))
+    const probe = 'import builtins\ndef f():\n    return [len([1, 2]), abs(-3), hasattr(builtins, "harness_leak")]\n'
+    const outcome = runTests(probe, 'f', 'exact', [{ args: [], expected: [2, 3, false] }])
+    expect(outcome.kind === 'results' && outcome.results[0].status).toBe('pass')
+  })
+
+  it('expands {"$bst": [lo, hi]} to the level order of a balanced BST over range(lo, hi)', () => {
+    const expand = (value: unknown) => JSON.parse(pyodide.runPython(`import json\njson.dumps(expand_args(json.loads(${JSON.stringify(JSON.stringify(value))})))`) as string)
+    expect(expand({ $bst: [1, 8] })).toEqual([4, 2, 6, 1, 3, 5, 7])
+    expect(expand({ $bst: [0, 0] })).toEqual([])
+    expect(expand({ $bst: [1, 5] })).toEqual([3, 2, 4, 1])
+    expect(expand([{ $bst: [0, 3] }, 1])).toEqual([[1, 0, 2], 1])
+    const big = runSuite(PROBLEMS_BY_ID.get('kth-smallest-element-in-a-bst')!.solutionCode, { entryPoint: 'kth_smallest', argTypes: ['TreeNode', null] }, [
+      { args: [{ $bst: [0, 10_000] }, 9_999], expected: 9_998 },
+    ])
+    expect(big.kind === 'results' && big.results[0].status).toBe('pass')
   })
 
   it('runs a whole file in script mode and returns what it printed', () => {
