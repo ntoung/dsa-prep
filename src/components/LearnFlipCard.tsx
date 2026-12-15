@@ -4,6 +4,7 @@ import type { Language, Problem } from '../types'
 import type { UserSolution } from '../hooks/useUserSolutions'
 import type { useSolutionAnnotations } from '../hooks/useSolutionAnnotations'
 import { buildSolutionOptions, getAnnotationSolutionKey, getInitialSolutionId, type SolutionOption } from '../lib/solutionOptions'
+import { copyText } from '../lib/clipboard'
 import { SolutionTabs } from './SolutionTabs'
 import { AnnotatedSolutionCode } from './AnnotatedSolutionCode'
 import type { AnnotationEditorTarget } from './AnnotationEditorHost'
@@ -133,7 +134,7 @@ export function LearnFlipCard({
       id: 'copy',
       icon: copied ? Check : Copy,
       label: copied ? 'Solution copied' : 'Copy solution to clipboard',
-      onClick: () => navigator.clipboard.writeText(code).then(() => setCopied(true)),
+      onClick: () => copyText(code).then((ok) => ok && setCopied(true)),
     },
   ]
 

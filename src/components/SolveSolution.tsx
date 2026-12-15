@@ -11,6 +11,7 @@ import { Check, ChevronLeft, ChevronRight, Copy, MessageSquarePlus, Plus } from 
 import { useEffect, useState } from 'react'
 import type { useSolutionAnnotations } from '../hooks/useSolutionAnnotations'
 import type { UserSolution } from '../hooks/useUserSolutions'
+import { copyText } from '../lib/clipboard'
 import { getSolution } from '../lib/getSolution'
 import { buildSolutionOptions, getAnnotationSolutionKey, getInitialSolutionId, type SolutionOption } from '../lib/solutionOptions'
 import type { Language, Problem, RevealStage } from '../types'
@@ -100,7 +101,7 @@ export function SolveSolution({
       id: 'copy',
       icon: copied ? Check : Copy,
       label: copied ? 'Solution copied' : 'Copy solution to clipboard',
-      onClick: () => navigator.clipboard.writeText(code).then(() => setCopied(true)),
+      onClick: () => copyText(code).then((ok) => ok && setCopied(true)),
     },
   ]
 

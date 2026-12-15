@@ -5,6 +5,7 @@
 import type { EditorView } from '@codemirror/view'
 import { ArrowRight, CheckCheck, CircleAlert, CircleCheck, LoaderCircle, Play, RefreshCw, RotateCcw, X } from 'lucide-react'
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useRunnerStatus } from '../hooks/useRunnerStatus'
 import type { useSolutionAnnotations } from '../hooks/useSolutionAnnotations'
 import { useTestSuite } from '../hooks/useTestSuite'
@@ -13,6 +14,13 @@ import { getPythonRunner, type RunnerStatus, type RunOutcome, type TestCase } fr
 import { isAcceptedReport, type RunKind, type RunReport } from '../lib/runner/runReport'
 import { suiteSpec } from '../lib/runner/testSuites'
 import type { Submission } from '../lib/solveProgress'
+import {
+  clearSolveSession,
+  getSolveSession,
+  saveSolveSession,
+  type SolveLeftTab,
+  type SolveNarrowPane,
+} from '../lib/solveSessionCache'
 import type { SolutionOption } from '../lib/solutionOptions'
 import type { Problem } from '../types'
 import type { AnnotationEditorTarget } from './AnnotationEditorHost'
@@ -22,12 +30,13 @@ import { RunResults } from './RunResults'
 import { SolveDescription } from './SolveDescription'
 import { SolveNotes } from './SolveNotes'
 import { SolveSolution } from './SolveSolution'
+import { TabList } from './TabList'
 
 const TIME_LIMIT_MS = 5000
 const DRAFT_SAVE_DELAY_MS = 500
 
 // The left pane's tabs (side by side with the editor on wide screens).
-type LeftTab = 'description' | 'solution' | 'notes'
+type LeftTab = SolveLeftTab
 
 // Problems whose solution was opened in the workspace during this page
 // session. Module-level (not component state) so closing and reopening the
@@ -43,12 +52,24 @@ const LEFT_TABS: { id: LeftTab; label: string }[] = [
 
 // Narrow screens show one pane at a time: any left-pane tab, the editor, or
 // the results.
-type NarrowPane = LeftTab | 'code' | 'result'
+type NarrowPane = SolveNarrowPane
 const NARROW_PANES: { id: NarrowPane; label: string }[] = [...LEFT_TABS, { id: 'code', label: 'Code' }, { id: 'result', label: 'Result' }]
 
 function isLeftTab(pane: NarrowPane): pane is LeftTab {
   return LEFT_TABS.some((tab) => tab.id === pane)
 }
+
+// Must match the max-width breakpoint in App.css that swaps the split layout
+// for top-level tabs - it decides which tab strip labels the panels.
+const NARROW_QUERY = '(max-width: 767px)'
+
+// Tab/panel ids for the ARIA tab pattern. Static: only one workspace is ever
+// open at a time.
+const LEFT_PANEL_ID = 'solve-left-panel'
+const leftTabId = (tab: LeftTab) => `solve-left-tab-${tab}`
+const narrowTabId = (pane: NarrowPane) => `solve-tab-${pane}`
+// Every left-pane tab on the top-level strip shows the same left-pane panel.
+const narrowPanelId = (pane: NarrowPane) => (isLeftTab(pane) ? LEFT_PANEL_ID : `solve-panel-${pane}`)
 
 interface SolveWorkspaceProps {
   problem: Problem
@@ -120,11 +141,17 @@ export default function SolveWorkspace({
   const suite = suiteState.state === 'loaded' ? suiteState.suite : null
   const [seed, setSeed] = useState(initialCode)
   const [editorKey, setEditorKey] = useState(0)
-  const [report, setReport] = useState<RunReport | null>(null)
+  // Restored from the in-memory session cache, so a pattern-tag jump to Learn
+  // (which unmounts this workspace) comes back to the same results and tabs.
+  const [cachedSession] = useState(() => getSolveSession(problem.id))
+  const [report, setReport] = useState<RunReport | null>(cachedSession?.report ?? null)
   const [isRunning, setIsRunning] = useState(false)
-  const [savedCode, setSavedCode] = useState<string | null>(null)
-  const [leftTab, setLeftTab] = useState<LeftTab>('description')
-  const [narrowPane, setNarrowPane] = useState<NarrowPane>('code')
+  const [savedCode, setSavedCode] = useState<string | null>(cachedSession?.savedCode ?? null)
+  const [leftTab, setLeftTab] = useState<LeftTab>(cachedSession?.leftTab ?? 'description')
+  const [narrowPane, setNarrowPane] = useState<NarrowPane>(cachedSession?.narrowPane ?? 'code')
+  useEffect(() => {
+    saveSolveSession(problem.id, { report, savedCode, leftTab, narrowPane })
+  }, [problem.id, report, savedCode, leftTab, narrowPane])
   const selectNarrowPane = (next: NarrowPane) => {
     setNarrowPane(next)
     // Picking a left-pane tab on a phone also decides which one is showing
@@ -138,6 +165,13 @@ export default function SolveWorkspace({
   useEffect(() => {
     if (leftTab === 'solution' || narrowPane === 'solution') solutionViewedIds.add(problem.id)
   }, [leftTab, narrowPane, problem.id])
+  // The editor and results panes are tab panels only on narrow screens; on
+  // wide ones they sit side by side with no tab strip controlling them.
+  const isNarrow = useMediaQuery(NARROW_QUERY)
+  const narrowPanelProps = (pane: 'code' | 'result') => ({
+    id: narrowPanelId(pane),
+    ...(isNarrow && { role: 'tabpanel', 'aria-labelledby': narrowTabId(pane) }),
+  })
   const viewRef = useRef<EditorView | null>(null)
   const codeRef = useRef(initialCode)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -267,7 +301,11 @@ export default function SolveWorkspace({
     onDraftReset()
     setSeed(starterCode)
     setEditorKey((key) => key + 1)
+    // Drops the cached results too (the save effect then re-records just the
+    // current tabs, with no report).
+    clearSolveSession(problem.id)
     setReport(null)
+    setSavedCode(null)
   }
 
   // Saves the code that was actually accepted (report.code), not whatever the
@@ -326,36 +364,35 @@ export default function SolveWorkspace({
         </div>
       </header>
 
-      <nav className="solve-tabs" aria-label="Solve sections">
-        {NARROW_PANES.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            className={narrowPane === id ? 'is-active' : ''}
-            aria-pressed={narrowPane === id}
-            onClick={() => selectNarrowPane(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      <TabList
+        className="solve-tabs"
+        label="Solve sections"
+        tabs={NARROW_PANES}
+        selectedId={narrowPane}
+        onSelect={selectNarrowPane}
+        tabId={narrowTabId}
+        panelId={narrowPanelId}
+      />
 
       <main className="solve-split">
         <section className={`solve-pane solve-left${isLeftTab(narrowPane) ? ' is-active' : ''}`}>
-          <nav className="solve-left-tabs" aria-label="Problem sections">
-            {LEFT_TABS.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                className={leftTab === id ? 'is-active' : ''}
-                aria-pressed={leftTab === id}
-                onClick={() => selectLeftTab(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
-          <div className="solve-left-body">
+          <TabList
+            className="solve-left-tabs"
+            label="Problem sections"
+            tabs={LEFT_TABS}
+            selectedId={leftTab}
+            onSelect={selectLeftTab}
+            tabId={leftTabId}
+            panelId={() => LEFT_PANEL_ID}
+          />
+          {/* Labelled by whichever tab strip is showing: the top-level one
+              on narrow screens, the left pane's own one otherwise. */}
+          <div
+            className="solve-left-body"
+            id={LEFT_PANEL_ID}
+            role="tabpanel"
+            aria-labelledby={isNarrow ? narrowTabId(leftTab) : leftTabId(leftTab)}
+          >
             {leftTab === 'description' && (
               <SolveDescription
                 problem={problem}
@@ -381,7 +418,7 @@ export default function SolveWorkspace({
             )}
           </div>
         </section>
-        <section className={`solve-pane solve-code${narrowPane === 'code' ? ' is-active' : ''}`}>
+        <section className={`solve-pane solve-code${narrowPane === 'code' ? ' is-active' : ''}`} {...narrowPanelProps('code')}>
           <CodeEditor
             key={editorKey}
             initialValue={seed}
@@ -394,7 +431,7 @@ export default function SolveWorkspace({
           />
           <CodeSymbolRow viewRef={viewRef} />
         </section>
-        <section className={`solve-pane solve-result${narrowPane === 'result' ? ' is-active' : ''}`}>
+        <section className={`solve-pane solve-result${narrowPane === 'result' ? ' is-active' : ''}`} {...narrowPanelProps('result')}>
           <RunResults
             report={report}
             isRunning={isRunning}
