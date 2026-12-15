@@ -14,6 +14,13 @@ import { getPythonRunner, type RunnerStatus, type RunOutcome, type TestCase } fr
 import { isAcceptedReport, type RunKind, type RunReport } from '../lib/runner/runReport'
 import { suiteSpec } from '../lib/runner/testSuites'
 import type { Submission } from '../lib/solveProgress'
+import {
+  clearSolveSession,
+  getSolveSession,
+  saveSolveSession,
+  type SolveLeftTab,
+  type SolveNarrowPane,
+} from '../lib/solveSessionCache'
 import type { SolutionOption } from '../lib/solutionOptions'
 import type { Problem } from '../types'
 import type { AnnotationEditorTarget } from './AnnotationEditorHost'
@@ -29,7 +36,7 @@ const TIME_LIMIT_MS = 5000
 const DRAFT_SAVE_DELAY_MS = 500
 
 // The left pane's tabs (side by side with the editor on wide screens).
-type LeftTab = 'description' | 'solution' | 'notes'
+type LeftTab = SolveLeftTab
 const LEFT_TABS: { id: LeftTab; label: string }[] = [
   { id: 'description', label: 'Description' },
   { id: 'solution', label: 'Solution' },
@@ -38,7 +45,7 @@ const LEFT_TABS: { id: LeftTab; label: string }[] = [
 
 // Narrow screens show one pane at a time: any left-pane tab, the editor, or
 // the results.
-type NarrowPane = LeftTab | 'code' | 'result'
+type NarrowPane = SolveNarrowPane
 const NARROW_PANES: { id: NarrowPane; label: string }[] = [...LEFT_TABS, { id: 'code', label: 'Code' }, { id: 'result', label: 'Result' }]
 
 function isLeftTab(pane: NarrowPane): pane is LeftTab {
@@ -127,11 +134,17 @@ export default function SolveWorkspace({
   const suite = suiteState.state === 'loaded' ? suiteState.suite : null
   const [seed, setSeed] = useState(initialCode)
   const [editorKey, setEditorKey] = useState(0)
-  const [report, setReport] = useState<RunReport | null>(null)
+  // Restored from the in-memory session cache, so a pattern-tag jump to Learn
+  // (which unmounts this workspace) comes back to the same results and tabs.
+  const [cachedSession] = useState(() => getSolveSession(problem.id))
+  const [report, setReport] = useState<RunReport | null>(cachedSession?.report ?? null)
   const [isRunning, setIsRunning] = useState(false)
-  const [savedCode, setSavedCode] = useState<string | null>(null)
-  const [leftTab, setLeftTab] = useState<LeftTab>('description')
-  const [narrowPane, setNarrowPane] = useState<NarrowPane>('code')
+  const [savedCode, setSavedCode] = useState<string | null>(cachedSession?.savedCode ?? null)
+  const [leftTab, setLeftTab] = useState<LeftTab>(cachedSession?.leftTab ?? 'description')
+  const [narrowPane, setNarrowPane] = useState<NarrowPane>(cachedSession?.narrowPane ?? 'code')
+  useEffect(() => {
+    saveSolveSession(problem.id, { report, savedCode, leftTab, narrowPane })
+  }, [problem.id, report, savedCode, leftTab, narrowPane])
   const selectNarrowPane = (next: NarrowPane) => {
     setNarrowPane(next)
     // Picking a left-pane tab on a phone also decides which one is showing
@@ -272,7 +285,11 @@ export default function SolveWorkspace({
     onDraftReset()
     setSeed(starterCode)
     setEditorKey((key) => key + 1)
+    // Drops the cached results too (the save effect then re-records just the
+    // current tabs, with no report).
+    clearSolveSession(problem.id)
     setReport(null)
+    setSavedCode(null)
   }
 
   // Saves the code that was actually accepted (report.code), not whatever the
