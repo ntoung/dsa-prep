@@ -114,7 +114,7 @@ This exact bug ("the undo button isn't working") shipped once before being caugh
 ## Testing
 
 - `src/lib/runner/harness.test.ts` runs the real `harness.py` in real Pyodide (Node) and checks that **every problem's own `solutionCode` passes its own test suite** — the integrity gate for authored test data. A new or edited `src/data/tests/*.json` that fails it is wrong data (or a harness bug), never something to skip.
-- Running `npm install` in this repo prunes the `npm link`-ed `lavish-axi` (it isn't in `package.json`); re-run `npm link lavish-axi` afterwards or `vite.config.ts` fails to load.
+- Running `npm install` in this repo prunes the `npm link`-ed `lavish-axi` (it isn't in `package.json`); re-run `npm link lavish-axi` afterwards or the dev annotation overlay is silently skipped. `vite.config.ts` loads it optionally — never turn that back into a static import: Cloudflare Pages' clean install doesn't have the package, and a static import broke every deploy from `408e8f6` until PR #12.
 
 - Real-device testing is required for anything touching drag/swipe/touch behavior.
 CDP simulation is necessary but not sufficient sign-off — see the gesture gotcha above for why.
