@@ -1,0 +1,22 @@
+{
+  "entryPoint": "num_decodings",
+  "examples": [
+    {"args":["12"],"expected":2},
+    {"args":["226"],"expected":3},
+    {"args":["06"],"expected":0}
+  ],
+  "tests": [
+    {"args":["0"],"expected":0},
+    {"args":["1"],"expected":1},
+    {"args":["10"],"expected":1},
+    {"args":["100"],"expected":0},
+    {"args":["27"],"expected":1},
+    {"args":["2101"],"expected":1},
+    {"args":["11106"],"expected":2},
+    {"args":["301"],"expected":0},
+    {"args":["1201234"],"expected":3},
+    {"args":["2611055971756562"],"expected":4},
+    {"args":["1111111111111111111111111111111111111111"],"expected":165580141},
+    {"args":["1111111111111111111111111111111111111111333333333333333333333333333333333333333333333333333333333333"],"expected":267914296}
+  ]
+}

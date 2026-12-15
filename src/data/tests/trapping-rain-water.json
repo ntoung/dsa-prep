@@ -1,0 +1,20 @@
+{
+  "entryPoint": "trap",
+  "examples": [
+    {"args":[[0,1,0,2,1,0,1,3,2,1,2,1]],"expected":6},
+    {"args":[[4,2,0,3,2,5]],"expected":9}
+  ],
+  "tests": [
+    {"args":[[1]],"expected":0},
+    {"args":[[3,0,3]],"expected":3},
+    {"args":[[5,4,1,2]],"expected":1},
+    {"args":[[0,0,0]],"expected":0},
+    {"args":[[5,2,1,2,1,5]],"expected":14},
+    {"args":[[1,2,3,4,5]],"expected":0},
+    {"args":[[5,4,3,2,1]],"expected":0},
+    {"args":[[4,2,3]],"expected":1},
+    {"args":[[0,100000,0,0,100000,0]],"expected":200000},
+    {"args":[{"$range":[20000,0,-1]}],"expected":0},
+    {"args":[{"$range":[0,20000]}],"expected":0}
+  ]
+}

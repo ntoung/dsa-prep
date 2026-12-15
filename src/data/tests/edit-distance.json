@@ -1,0 +1,19 @@
+{
+  "entryPoint": "min_distance",
+  "examples": [
+    {"args":["horse","ros"],"expected":3},
+    {"args":["intention","execution"],"expected":5}
+  ],
+  "tests": [
+    {"args":["",""],"expected":0},
+    {"args":["","abc"],"expected":3},
+    {"args":["abc",""],"expected":3},
+    {"args":["same","same"],"expected":0},
+    {"args":["a","b"],"expected":1},
+    {"args":["ab","ba"],"expected":2},
+    {"args":["sea","eat"],"expected":2},
+    {"args":["kitten","sitting"],"expected":3},
+    {"args":["ccabaaabbcbaabbcbbcccaabacbababacaabbaccbbacccbbacbabbcccbbabababacacbccacaacacbaaaababacbbcababbbabacabcbbbcaaabcccbbbaaaabaacbaaaabaaacaaabcbacacbccabccccacaaabbcbccacaabacacabcccabcaaacaccbabbcccccaaaaabababcccbcabccbbbabbbcacbbcababbaabccbcccaabaaacbcccbccbcbbbbaabacababacbbcaacaaacaacccaaabbabacacccbbcbccaabcbacbbcaccaccacaacbcabbcaaaacbbcaaaaacabacaacabcbcbccaaaaababcbabccabaaaacabacbbcbccca","abcbacbccaaacabcbcbcacbcabbaacbcccccabbababacabbccccccacacbaacbabcacaccacbbabcacbcabacacbbaabbcbccbaabbacccaacbcaabbabbacbacccbaaabcaababbabbbbbbcabcabcabbbaaabaaaababcccbaaacbabcababbccabcbaaccbcbcccaaabbacaacacaccbacccaacacabbaaabcbacbcbabababbbabacbcbaaabbabcbbcbabcaabbcbacccacaabbaccaaaccccabaababcacbbaababaccaccbaabbabcbbaacaacbaacbcacabbbbcbacbcbcabcbcbabbcabccbccccaaaababbbbcbaacbcbcbacccba"],"expected":178},
+    {"args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"],"expected":400}
+  ]
+}

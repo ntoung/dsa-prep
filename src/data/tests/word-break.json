@@ -1,0 +1,19 @@
+{
+  "entryPoint": "word_break",
+  "examples": [
+    {"args":["leetcode",["leet","code"]],"expected":true},
+    {"args":["applepenapple",["apple","pen"]],"expected":true},
+    {"args":["catsandog",["cats","dog","sand","and","cat"]],"expected":false}
+  ],
+  "tests": [
+    {"args":["a",["a"]],"expected":true},
+    {"args":["a",["b"]],"expected":false},
+    {"args":["aaaaaaa",["aaaa","aaa"]],"expected":true},
+    {"args":["cars",["car","ca","rs"]],"expected":true},
+    {"args":["goalspecial",["go","goal","goals","special"]],"expected":true},
+    {"args":["bb",["a","b","bbb","bbbb"]],"expected":true},
+    {"args":["ab",["a","abc"]],"expected":false},
+    {"args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",["a","aa","aaa","aaaa","aaaaa","aaaaaa","aaaaaaa","aaaaaaaa","aaaaaaaaa","aaaaaaaaaa"]],"expected":false},
+    {"args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",["a","aa","aaa","aaaa","aaaaa","aaaaaa","aaaaaaa","aaaaaaaa","aaaaaaaaa","aaaaaaaaaa"]],"expected":true}
+  ]
+}

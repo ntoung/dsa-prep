@@ -1,0 +1,18 @@
+{
+  "entryPoint": "num_distinct",
+  "examples": [
+    {"args":["rabbbit","rabbit"],"expected":3},
+    {"args":["babgbag","bag"],"expected":5}
+  ],
+  "tests": [
+    {"args":["a","a"],"expected":1},
+    {"args":["a","b"],"expected":0},
+    {"args":["a","aa"],"expected":0},
+    {"args":["aaaaa","aa"],"expected":10},
+    {"args":["abcabc","abc"],"expected":4},
+    {"args":["ddd","dd"],"expected":3},
+    {"args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaa"],"expected":658008},
+    {"args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaa"],"expected":161700},
+    {"args":["yxxyyxxzyyyzxzyyxyzyzyzzyzzyxxzzzyyxyyxyxzxxyzyxxxyzzzxyzxzzxzyzyzyyzxzyxzzzxzzzyxxzxxzxxzxzxxyyzxxzxzyzyxzzyxxzyzxzxxzxyzzxzyxzzzzxyyyxxxxxzxzzyxyyyyzxxyzyyyzyzxzyyzzxyzxyzyyyyzzxzyzxxyzyzxzxyxyxyzyxxxzxzzyxxxzzyzzxzxxyxyzzzyyzzzxzzxxzxxyxzyzxxxyyxyxzzzyyxxyzyxyxxxxxyzyyxzyzxyyxyxxzyyyzzxxyzzxyxzxxzyyyzzxyyzyyzzyyyyzxzyzzxyyzyxzzxyzzzzzxzyyyzxxzyxzxzxyyxzzxzzzyyzzxyyxyxyzxzxxyxyyxyzzzyyxyzyzyxzyzxyxyxzzzyyxxyxxyzyzxxyyyyzxzxxzxxyzyxzyyxyzyxyxyyyyxzzzxyzxzxyzyyyxyzzyzyxyyzxxyyxxyzzyxxxzzxzyxzxyx","q"],"expected":0}
+  ]
+}

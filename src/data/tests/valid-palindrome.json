@@ -1,0 +1,20 @@
+{
+  "entryPoint": "valid_palindrome",
+  "examples": [
+    {"args":["A man, a plan, a canal: Panama"],"expected":true},
+    {"args":["race a car"],"expected":false},
+    {"args":[" "],"expected":true}
+  ],
+  "tests": [
+    {"args":["a"],"expected":true},
+    {"args":[".,"],"expected":true},
+    {"args":["0P"],"expected":false},
+    {"args":["ab_a"],"expected":true},
+    {"args":["Aa"],"expected":true},
+    {"args":["No 'x' in Nixon"],"expected":true},
+    {"args":["abcba!!"],"expected":true},
+    {"args":["ab2a"],"expected":false},
+    {"args":["Y Y9YYc1Z0Z,0cX c010b:Z, ,11..0cc,,:9:Zc.10,:1ZbXbY.Z ,..9.a bYa  .c0::1XZaX.:Y :9c:1XaYY.0Y 09:cXY1XZb9b .0,1 0..a,Z009X1 a :YYY:Y1YbXcY.,Y,, ,bX9Z:00,::b1,aX.bbbb0ZZ,c:9,b1,9c X9 Z 0 :Z:ZY b0ab::,ZYX,..X,99X.1 a..99a.,c1 9Z90:Y1 0XYXb1ZaY 0Z9:1cbc10 ,10ZZc00Zccb ,::a,Y1ca 0:YXb0.YY,bXX0.a900 cY9.:9Y:Y::ZZ  ac1:,ab90X90Z09YYb0,Y:1:aYbb9..a9.Y900,cZaa0.1Y bbXXYb  bcb 0b:1aZY.abcZ0Yc:c0a ,,..ba1b:90cac10,9 b,Y:.:Y:aX1Z1,:bX,:0:.09:..0X199bXZ :b0 ab0caZ 1c9,c.c.Z:ZYZ9Z,ZbX .a9:00.ZXa9ca,.b,:X0:a0aXa,,ab,9X1.1a0.. 01,XcY:Xa,,0ccX00Y0b0bY0bX.1Xc1 1Y1Za19Z ccc,1,Zc YX...  9Z,bY0:Za,:910cY::999a9bY01Y, 9YZZc,Z9Y..11Z:c9Y::bY11 0Za XX.b:.,c:9aZ1bY9Z0,,.,.0b9 1ZX0X91, bbb0 Z,Y ZX9cY:ca9Z0.101Z:1YZ1aqa1ZY1:Z101.0Z9ac:Yc9XZ Y,Z 0bbb ,19X0XZ1 9b0.,.,,0Z9Yb1Za9:c,.:b.XX aZ0 11Yb::Y9c:Z11..Y9Z,cZZY9 ,Y10Yb9a999::Yc019:,aZ:0Yb,Z9  ...XY cZ,1,ccc Z91aZ1Y1 1cX1.Xb0Yb0b0Y00Xcc0,,aX:YcX,10 ..0a1.1X9,ba,,aXa0a:0X:,b.,ac9aXZ.00:9a. XbZ,Z9ZYZ:Z.c.c,9c1 Zac0ba 0b: ZXb991X0..:90.:0:,Xb:,1Z1Xa:Y:.:Y,b 9,01cac09:b1ab..,, a0c:cY0Zcba.YZa1:b0 bcb  bYXXbb Y1.0aaZc,009Y.9a..9bbYa:1:Y,0bYY90Z09X09ba,:1ca  ZZ::Y:Y9:.9Yc 009a.0XXb,YY.0bXY:0 ac1Y,a::, bccZ00cZZ01, 01cbc1:9Z0 YaZ1bXYX0 1Y:09Z9 1c,.a99..a 1.X99,X..,XYZ,::ba0b YZ:Z: 0 Z 9X c9,1b,9:c,ZZ0bbbb.Xa,1b::,00:Z9Xb, ,,Y,.YcXbY1Y:YYY: a 1X900Z,a..0 1,0. b9bZX1YXc:90 Y0.YYaX1:c9: Y:.XaZX1::0c.  aYb a.9.., Z.YbXbZ1:,01.cZ:9:,,cc0..11, ,Z:b010c Xc0,Z0Z1cYY9Y Y"],"expected":true},
+    {"args":["Y Y9YYc1Z0Z,0cX c010b:Z, ,11..0cc,,:9:Zc.10,:1ZbXbY.Z ,..9.a bYa  .c0::1XZaX.:Y :9c:1XaYY.0Y 09:cXY1XZb9b .0,1 0..a,Z009X1 a :YYY:Y1YbXcY.,Y,, ,bX9Z:00,::b1,aX.bbbb0ZZ,c:9,b1,9c X9 Z 0 :Z:ZY b0ab::,ZYX,..X,99X.1 a..99a.,c1 9Z90:Y1 0XYXb1ZaY 0Z9:1cbc10 ,10ZZc00Zccb ,::a,Y1ca 0:YXb0.YY,bXX0.a900 cY9.:9Y:Y::ZZ  ac1:,ab90X90Z09YYb0,Y:1:aYbb9..a9.Y900,cZaa0.1Y bbXXYb  bcb 0b:1aZY.abcZ0Yc:c0a ,,..ba1b:90cac10,9 b,Y:.:Y:aX1Z1,:bX,:0:.09:..0X199bXZ :b0 ab0caZ 1c9,c.c.Z:ZYZ9Z,ZbX .a9:00.ZXa9ca,.b,:X0:a0aXa,,ab,9X1.1a0.. 01,XcY:Xa,,0ccX00Y0b0bY0bX.1Xc1 1Y1Za19Z ccc,1,Zc YX...  9Z,bY0:Za,:910cY::999a9bY01Y, 9YZZc,Z9Y..11Z:c9Y::bY11 0Za XX.b:.,c:9aZ1bY9Z0,,.,.0b9 1ZX0X91, bbb0 Z,Y ZX9cY:ca9Z0.101Z:1YZ1aqa1ZY1:Z101.0Z9ac:Yc9XZ Y,Z 0bbb ,19X0XZ1 9b0.,.,,0Z9Yb1Za9:c,.:b.XX aZ0 11Yb::Y9c:Z11..Y9Z,cZZY9 ,Y10Yb9a999::Yc019:,aZ:0Yb,Z9  ...XY cZ,1,ccc Z91aZ1Y1 1cX1.Xb0Yb0b0Y00Xcc0,,aX:YcX,10 ..0a1.1X9,ba,,aXa0a:0X:,b.,ac9aXZ.00:9a. XbZ,Z9ZYZ:Z.c.c,9c1 Zac0ba 0b: ZXb991X0..:90.:0:,Xb:,1Z1Xa:Y:.:Y,b 9,01cac09:b1ab..,, a0c:cY0Zcba.YZa1:b0 bcb  bYXXbb Y1.0aaZc,009Y.9a..9bbYa:1:Y,0bYY90Z09X09ba,:1ca  ZZ::Y:Y9:.9Yc 009a.0XXb,YY.0bXY:0 ac1Y,a::, bccZ00cZZ01, 01cbc1:9Z0 YaZ1bXYX0 1Y:09Z9 1c,.a99..a 1.X99,X..,XYZ,::ba0b YZ:Z: 0 Z 9X c9,1b,9:c,ZZ0bbbb.Xa,1b::,00:Z9Xb, ,,Y,.YcXbY1Y:YYY: a 1X900Z,a..0 1,0. b9bZX1YXc:90 Y0.YYaX1:c9: Y:.XaZX1::0c.  aYb a.9.., Z.YbXbZ1:,01.cZ:9:,,cc0..11, ,Z:b010c Xc0,Z0Z1cYY9Y Yz"],"expected":false}
+  ]
+}

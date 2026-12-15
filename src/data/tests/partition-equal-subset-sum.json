@@ -1,0 +1,18 @@
+{
+  "entryPoint": "can_partition",
+  "examples": [
+    {"args":[[1,5,11,5]],"expected":true},
+    {"args":[[1,2,3,5]],"expected":false}
+  ],
+  "tests": [
+    {"args":[[1]],"expected":false},
+    {"args":[[1,1]],"expected":true},
+    {"args":[[1,2]],"expected":false},
+    {"args":[[2,2,3,5]],"expected":false},
+    {"args":[[3,3,3,4,5]],"expected":true},
+    {"args":[[1,2,5]],"expected":false},
+    {"args":[[100,100,100,100,100,100,100,100,1,1]],"expected":true},
+    {"args":[{"$repeat":[100,200]}],"expected":true},
+    {"args":[{"$repeat":[100,99]}],"expected":false}
+  ]
+}

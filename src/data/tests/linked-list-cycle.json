@@ -1,0 +1,21 @@
+{
+  "entryPoint": "has_cycle",
+  "argTypes": ["CycleListNode"],
+  "examples": [
+    {"args":[{"values":[3,2,0,-4],"pos":1}],"expected":true},
+    {"args":[{"values":[1,2],"pos":0}],"expected":true},
+    {"args":[{"values":[1],"pos":-1}],"expected":false}
+  ],
+  "tests": [
+    {"args":[{"values":[],"pos":-1}],"expected":false},
+    {"args":[{"values":[1],"pos":0}],"expected":true},
+    {"args":[{"values":[1,2],"pos":1}],"expected":true},
+    {"args":[{"values":[1,2],"pos":-1}],"expected":false},
+    {"args":[{"values":[1,1,1,1],"pos":-1}],"expected":false},
+    {"args":[{"values":[1,2,3,4,5],"pos":4}],"expected":true},
+    {"args":[{"values":[1,2,3],"pos":-1}],"expected":false},
+    {"args":[{"values":{"$range":[0,10000]},"pos":0}],"expected":true},
+    {"args":[{"values":{"$range":[0,10000]},"pos":9999}],"expected":true},
+    {"args":[{"values":{"$range":[0,10000]},"pos":-1}],"expected":false}
+  ]
+}

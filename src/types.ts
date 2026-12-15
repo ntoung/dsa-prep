@@ -1,6 +1,6 @@
 export type Difficulty = 'Easy' | 'Medium' | 'Hard'
 
-export type Tab = 'swipe' | 'learn' | 'stats' | 'settings'
+export type Tab = 'swipe' | 'learn' | 'solve' | 'stats' | 'settings'
 
 // bfs spreads picks across categories, dfs drills one category at a time,
 // random ignores category entirely. See src/lib/practiceQueue.ts.

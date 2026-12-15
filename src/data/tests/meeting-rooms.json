@@ -1,0 +1,17 @@
+{
+  "entryPoint": "can_attend_meetings",
+  "examples": [
+    {"args":[[[0,30],[5,10],[15,20]]],"expected":false},
+    {"args":[[[7,10],[2,4]]],"expected":true}
+  ],
+  "tests": [
+    {"args":[[]],"expected":true},
+    {"args":[[[1,5]]],"expected":true},
+    {"args":[[[1,5],[5,10]]],"expected":true},
+    {"args":[[[5,10],[1,6]]],"expected":false},
+    {"args":[[[1,2],[2,3],[3,4],[1,4]]],"expected":false},
+    {"args":[[[13,15],[1,13]]],"expected":true},
+    {"args":[[[9,10],[4,9],[4,17]]],"expected":false},
+    {"args":[{"$repeat":[[0,1000000],10000]}],"expected":false}
+  ]
+}

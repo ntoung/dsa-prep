@@ -1,0 +1,17 @@
+{
+  "entryPoint": "change",
+  "examples": [
+    {"args":[5,[1,2,5]],"expected":4},
+    {"args":[3,[2]],"expected":0},
+    {"args":[10,[10]],"expected":1}
+  ],
+  "tests": [
+    {"args":[0,[7]],"expected":1},
+    {"args":[4,[1,2]],"expected":3},
+    {"args":[7,[2,4]],"expected":0},
+    {"args":[100,[99,1]],"expected":2},
+    {"args":[500,[1,2,5]],"expected":12701},
+    {"args":[500,[3,5,7,8,9,10,11]],"expected":35502874},
+    {"args":[1000,[5000]],"expected":0}
+  ]
+}

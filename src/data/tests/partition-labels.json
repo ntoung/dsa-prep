@@ -1,0 +1,17 @@
+{
+  "entryPoint": "partition_labels",
+  "examples": [
+    {"args":["ababcbacadefegdehijhklij"],"expected":[9,7,8]},
+    {"args":["eccbbbbdec"],"expected":[10]}
+  ],
+  "tests": [
+    {"args":["a"],"expected":[1]},
+    {"args":["abc"],"expected":[1,1,1]},
+    {"args":["aaaa"],"expected":[4]},
+    {"args":["abac"],"expected":[3,1]},
+    {"args":["caedbdedda"],"expected":[1,9]},
+    {"args":["abcdefa"],"expected":[7]},
+    {"args":["qiejxqfnqceocmy"],"expected":[13,1,1]},
+    {"args":["vhaagbqkaq"],"expected":[1,1,8]}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "entryPoint": "is_n_straight_hand",
+  "examples": [
+    {"args":[[1,2,3,6,2,3,4,7,8],3],"expected":true},
+    {"args":[[1,2,3,4,5],4],"expected":false}
+  ],
+  "tests": [
+    {"args":[[1],1],"expected":true},
+    {"args":[[1,1,2,2,3,3],3],"expected":true},
+    {"args":[[1,2,3,3,4,4,5,6],4],"expected":true},
+    {"args":[[1,1,2,3],2],"expected":false},
+    {"args":[[8,10,12],3],"expected":false},
+    {"args":[[0,0],2],"expected":false},
+    {"args":[[2,1],2],"expected":true},
+    {"args":[[1000000000,999999999],2],"expected":true},
+    {"args":[[5,1,4,2,3,3],3],"expected":true},
+    {"args":[{"$range":[0,10000]},100],"expected":true},
+    {"args":[{"$range":[0,10000]},3],"expected":false}
+  ]
+}

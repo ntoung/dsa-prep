@@ -1,0 +1,22 @@
+{
+  "entryPoint": "is_subtree",
+  "argTypes": ["TreeNode","TreeNode"],
+  "examples": [
+    {"args":[[3,4,5,1,2],[4,1,2]],"expected":true},
+    {"args":[[3,4,5,1,2,null,null,null,null,0],[4,1,2]],"expected":false}
+  ],
+  "tests": [
+    {"args":[[1],[1]],"expected":true},
+    {"args":[[1,1],[1]],"expected":true},
+    {"args":[[1],[2]],"expected":false},
+    {"args":[[12],[2]],"expected":false},
+    {"args":[[2],[12]],"expected":false},
+    {"args":[[1,2,3],[1,2]],"expected":false},
+    {"args":[[3,4,5,1,null,2],[3,1,2]],"expected":false},
+    {"args":[[4,1,null,1],[4,1]],"expected":false},
+    {"args":[[1,null,1,null,1,null,1,null,1,null,1,2],[1,null,1,2]],"expected":true},
+    {"args":[{"$repeat":[1,2000]},{"$repeat":[1,1000]}],"expected":false},
+    {"args":[{"$repeat":[1,2047]},{"$repeat":[1,1023]}],"expected":true},
+    {"args":[{"$repeat":[1,2000]},{"$repeat":[1,7]}],"expected":true}
+  ]
+}

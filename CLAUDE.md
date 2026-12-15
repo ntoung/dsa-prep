@@ -15,7 +15,7 @@ No CSS framework.
 
 ## Architecture
 
-Four bottom-nav tabs:
+Five bottom-nav tabs:
 
 - **Swipe** — the core review loop.
 `ProblemCard.tsx` + `SwipeReview.tsx`, driven by a `framer-motion` drag gesture.
@@ -33,6 +33,21 @@ The flip card (`LearnFlipCard.tsx`) deliberately duplicates `ProblemCard.tsx`'s 
 This tab is read-only reference and never writes to the spaced-repetition review state.
 Both cards render a solution switcher (`SolutionTabs.tsx`) letting you pick between the primary solution, any authored `alternateSolutions`, and any solutions you've added yourself (`useUserSolutions.ts`, a separate `localStorage` entity, editable via `SolutionEditor.tsx`) — see `src/data/CONTENT_SCHEMA.md`'s "Alternate solutions" section.
 `SolutionTabs.tsx` is a shared leaf component (like `UndoButton.tsx`), not an exception to the no-shared-JSX rule above — its buttons are built capture-phase-safe unconditionally, so reusing it in `ProblemCard.tsx` doesn't reopen the fragility that rule exists to avoid.
+- **Solve** — write and run your own Python solution, LeetCode-style, as a separate practice mode alongside Swipe (not a replacement for it).
+`SolveView.tsx` is a problem picker (grouped by category, filtered by the same problem-list/difficulty settings as Swipe, with solved/attempted marks); picking a problem opens `SolveWorkspace.tsx` as a full-viewport overlay (description left, CodeMirror 6 editor top-right, results bottom-right; Description/Code/Result tabs plus a symbol-key row on narrow screens), closed by the back button via `useOverlayHistory`.
+`SolveWorkspace` is `React.lazy`-loaded so CodeMirror stays out of the main bundle.
+Its left pane has Description | Solution | Notes tabs (five top-level tabs on narrow screens, with Code and Result) carrying the card's per-problem features: `SolveNotes.tsx` (the same `useNotes` per-problem note as the card's note button, edited inline; Description's note icon switches to this tab), `SolveDescription.tsx` (statement, examples, hint, pattern tags that jump to Learn, review count, LeetCode link) and `SolveSolution.tsx` (`SolutionTabs` switcher incl. your own solutions, progressive reveal, line annotations, copy, then approach/walkthrough/complexity/pitfalls) — composed from the same shared leaf components as `LearnFlipCard.tsx`, never from `ProblemCard.tsx`.
+The open problem id lives in `App.tsx` (not `SolveView`) so a pattern-tag jump to Learn and back reopens it — only the problem and its saved draft survive the round trip; the workspace itself remounts, so run results and editor undo history reset.
+After an Accepted submit, the top bar offers "Next problem" (`nextUnsolvedProblemId` in `src/lib/solveProgress.ts`, the same rule as the picker's "Next unsolved").
+Code runs in-browser only: self-hosted Pyodide (`scripts/copy-pyodide.mjs` copies the pinned `pyodide` package into gitignored `public/pyodide/` on `postinstall`) inside a Web Worker (`src/lib/runner/pythonWorker.ts`), driven by one app-wide `PythonRunner` (`pythonRunner.ts`) whose watchdog terminates and respawns the worker when a run exceeds the time limit — that's how infinite loops are stopped.
+Workers have no DOM/`localStorage`, so user code can't reach app state; output is always rendered as text.
+The Python side is `src/lib/runner/harness.py` (fresh namespace per run, LeetCode-style pre-imports, tracebacks trimmed to the user's own `solution.py` lines, accepts a `class Solution` and LeetCode camelCase names too) plus `harness_types.py` (LeetCode-notation adapters — `ListNode`/`TreeNode`/graph `Node` etc. — and validators for problems with several correct answers).
+Browser stack gotcha: recursion that passes *through C code* overflows a Web Worker's small JS stack and kills Pyodide outright ("memory access out of bounds" / "Maximum call stack size exceeded") at only a few hundred levels — so `harness.py` swaps `functools.cache`/`lru_cache` for a pure-Python version (Python-to-Python recursion is fine 100k+ deep on 3.14) and doubles every recursion limit to compensate for its extra frame. The same stack limit hits *freeing* a deep structure (CPython frees a 5,000-node linked list recursively), so `dismantle()` in `harness_types.py` unlinks node args/results, design instances (e.g. a Trie) and the user's globals one object at a time after each case/run — a long chain the user's code builds and drops mid-call is the one case it can't reach.
+Remaining C-path recursion (e.g. `max(dfs(x) for x in ...)`) can still crash; the worker reports that as a `crash` outcome and `PythonRunner` replaces the worker automatically — a Pyodide fatal error is never recoverable in place.
+Starter code is derived from each problem's `solutionCode` (`starterCode.ts`), never authored separately.
+Test suites live in `src/data/tests/<problem-id>.json` (format: `src/data/tests/README.md`) and load per problem via `import.meta.glob` (`testSuites.ts`); a problem without one still opens, and Run just executes the file and shows its prints.
+Only test *inputs* are authored — `npm run tests:build -- <ids>` (`scripts/build-test-suites.mjs`) fills every `expected` by running the reference `solutionCode` through the same harness code path (`compute_expected`); never hand-edit `expected`.
+Drafts and Submit history persist via `useCodeDrafts.ts` / `useSubmissions.ts` (versioned, like every other entity). This tab never writes the spaced-repetition review state.
 - **Stats** — streak, daily goal progress, and a per-category coverage heatmap (a grid of small cells, one per problem, shaded by spaced-repetition mastery stage) in `StatsView.tsx`.
 A "Focus areas" card surfaces the weakest categories you've actually started (via `averageStageByCategory` in `src/lib/categoryStats.ts`, shared with the practice queue's weakness-weighted category ordering so "weak" means the same thing in both places) — untouched categories are excluded so they don't all tie for weakest.
 - **Settings** — code font size (including an XS 10px option), daily goal, difficulty filter, problem list selection, practice mode, solution-reveal timing, progressive reveal (skeleton-to-solution stage stepping vs. full solution upfront), and multiple-choice card frequency, via `src/hooks/useSettings.ts`.
@@ -97,6 +112,9 @@ The actual action must be invoked directly inside the capture handler — a sepa
 This exact bug ("the undo button isn't working") shipped once before being caught.
 
 ## Testing
+
+- `src/lib/runner/harness.test.ts` runs the real `harness.py` in real Pyodide (Node) and checks that **every problem's own `solutionCode` passes its own test suite** — the integrity gate for authored test data. A new or edited `src/data/tests/*.json` that fails it is wrong data (or a harness bug), never something to skip.
+- Running `npm install` in this repo prunes the `npm link`-ed `lavish-axi` (it isn't in `package.json`); re-run `npm link lavish-axi` afterwards or `vite.config.ts` fails to load.
 
 - Real-device testing is required for anything touching drag/swipe/touch behavior.
 CDP simulation is necessary but not sufficient sign-off — see the gesture gotcha above for why.

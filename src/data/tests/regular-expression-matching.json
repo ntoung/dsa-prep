@@ -1,0 +1,20 @@
+{
+  "entryPoint": "is_match",
+  "examples": [
+    {"args":["aa","a"],"expected":false},
+    {"args":["aa","a*"],"expected":true},
+    {"args":["ab",".*"],"expected":true}
+  ],
+  "tests": [
+    {"args":["aab","c*a*b"],"expected":true},
+    {"args":["mississippi","mis*is*p*."],"expected":false},
+    {"args":["a",".*..a*"],"expected":false},
+    {"args":["ab",".*c"],"expected":false},
+    {"args":["aaa","a*a"],"expected":true},
+    {"args":["aaa","ab*a*c*a"],"expected":true},
+    {"args":["a","ab*"],"expected":true},
+    {"args":["bbbba",".*a*a"],"expected":true},
+    {"args":["aaaaaaaaaaaaaaaaaaab","a*a*a*a*a*a*a*a*a*c"],"expected":false},
+    {"args":["aaaaaaaaaaaaaaaaaaaa","a*a*a*a*a*a*a*a*a*a"],"expected":true}
+  ]
+}

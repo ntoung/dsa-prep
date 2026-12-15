@@ -1,7 +1,7 @@
 import type { Tab } from '../types'
 
 // Keeps the active bottom-nav tab reflected in the URL path (/, /learn,
-// /stats, /settings) so the current tab survives a refresh and is
+// /solve, /stats, /settings) so the current tab survives a refresh and is
 // shareable/bookmarkable. Uses replaceState (not pushState) - tab switches
 // aren't meant to be a back-button stop, only the overlay stack
 // (useOverlayHistory) owns back-button behavior today, and mixing the two
@@ -9,6 +9,7 @@ import type { Tab } from '../types'
 const PATH_TO_TAB: Record<string, Tab> = {
   '/': 'swipe',
   '/learn': 'learn',
+  '/solve': 'solve',
   '/stats': 'stats',
   '/settings': 'settings',
 }
@@ -16,6 +17,7 @@ const PATH_TO_TAB: Record<string, Tab> = {
 const TAB_TO_PATH: Record<Tab, string> = {
   swipe: '/',
   learn: '/learn',
+  solve: '/solve',
   stats: '/stats',
   settings: '/settings',
 }

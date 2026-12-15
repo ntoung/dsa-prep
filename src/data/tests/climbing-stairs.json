@@ -1,0 +1,17 @@
+{
+  "entryPoint": "climb_stairs",
+  "examples": [
+    {"args":[2],"expected":2},
+    {"args":[3],"expected":3}
+  ],
+  "tests": [
+    {"args":[1],"expected":1},
+    {"args":[4],"expected":5},
+    {"args":[5],"expected":8},
+    {"args":[10],"expected":89},
+    {"args":[20],"expected":10946},
+    {"args":[30],"expected":1346269},
+    {"args":[44],"expected":1134903170},
+    {"args":[45],"expected":1836311903}
+  ]
+}

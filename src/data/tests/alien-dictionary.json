@@ -1,0 +1,22 @@
+{
+  "entryPoint": "alien_order",
+  "compare": "validator",
+  "validator": "alien-order",
+  "examples": [
+    {"args":[["wrt","wrf","er","ett","rftt"]],"expected":"wertf"},
+    {"args":[["z","x"]],"expected":"zx"},
+    {"args":[["z","x","z"]],"expected":""}
+  ],
+  "tests": [
+    {"args":[["abc","ab"]],"expected":""},
+    {"args":[["z","z"]],"expected":"z"},
+    {"args":[["abc"]],"expected":"abc"},
+    {"args":[["ab","adc"]],"expected":"abcd"},
+    {"args":[["a","b","a"]],"expected":""},
+    {"args":[["ac","ab","zc","zb"]],"expected":"aczb"},
+    {"args":[["wrt","wrtkj","wrf"]],"expected":"wrtkjf"},
+    {"args":[["baa","abcd","abca","cab","cad"]],"expected":"bdac"},
+    {"args":[["caa","aaa","aab"]],"expected":"cab"},
+    {"args":[["x","xy","xyz","y","yz","z"]],"expected":"xyz"}
+  ]
+}
