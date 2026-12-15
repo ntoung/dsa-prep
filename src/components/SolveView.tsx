@@ -41,6 +41,8 @@ interface SolveViewProps {
   // Learn topic is closed - App returns to this tab via its returnTab logic.
   activeProblemId: string | null
   onActiveProblemChange: (problemId: string | null) => void
+  // Close-button label: set when another tab launched the problem.
+  closeLabel?: string
   onOpenTopic: (category: string) => void
 }
 
@@ -79,6 +81,7 @@ export function SolveView({
   solutionAnnotations,
   activeProblemId,
   onActiveProblemChange: setActiveProblemId,
+  closeLabel = 'Back to problem list',
   onOpenTopic,
 }: SolveViewProps) {
   // Mounting the tab is what starts Pyodide downloading, so Python is usually
@@ -199,6 +202,7 @@ export function SolveView({
             nextProblem={nextAfterActive ? { id: nextAfterActive.id, title: nextAfterActive.title } : null}
             onOpenProblem={setActiveProblemId}
             onClose={closeProblem}
+            closeLabel={closeLabel}
             reviewCount={review.reviewState[activeProblem.id]?.reviewCount ?? 0}
             lastReviewedAt={review.reviewState[activeProblem.id]?.lastReviewedAt ?? null}
             note={notes.getNote(activeProblem.id)}

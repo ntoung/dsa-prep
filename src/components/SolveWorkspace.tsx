@@ -85,6 +85,8 @@ interface SolveWorkspaceProps {
   nextProblem: { id: string; title: string } | null
   onOpenProblem: (problemId: string) => void
   onClose: () => void
+  // Names where closing goes: the picker, or the tab that launched it.
+  closeLabel: string
   // The card's per-problem features, shown in the Description/Solution tabs.
   reviewCount: number
   lastReviewedAt: string | null
@@ -124,6 +126,7 @@ export default function SolveWorkspace({
   nextProblem,
   onOpenProblem,
   onClose,
+  closeLabel,
   reviewCount,
   lastReviewedAt,
   note,
@@ -319,7 +322,7 @@ export default function SolveWorkspace({
   return (
     <div className="solve-overlay" role="dialog" aria-modal="true" aria-labelledby="solve-title" onKeyDown={handleDialogKeyDown}>
       <header className="solve-topbar">
-        <button type="button" className="icon-button icon-button-sm" aria-label="Back to problem list" title="Back to problem list" onClick={onClose}>
+        <button type="button" className="icon-button icon-button-sm" aria-label={closeLabel} title={closeLabel} onClick={onClose}>
           <X size={18} strokeWidth={2} aria-hidden="true" />
         </button>
         <h1 id="solve-title" className="solve-title" ref={titleRef} tabIndex={-1}>

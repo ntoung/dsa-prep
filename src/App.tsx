@@ -164,6 +164,7 @@ function App() {
             solutionAnnotations={solutionAnnotations}
             activeProblemId={solveLaunch.problemId}
             onActiveProblemChange={changeSolveProblemId}
+            closeLabel={solveLaunch.returnTab === 'swipe' ? 'Back to Swipe' : undefined}
             onOpenTopic={openTopic}
           />
         )}
