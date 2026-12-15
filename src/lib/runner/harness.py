@@ -374,28 +374,43 @@ def run_script(code: str) -> str:
     })
 
 
-def _load_code(code: str) -> tuple[dict, str]:
-    """Executes the user's file; returns its namespace and whatever it
-    printed at module level (top-level prints, debug output in class bodies)."""
+class _Capture:
+    """Redirects sys.stdout into `buffer` for the duration of a with-block."""
+
+    def __init__(self, buffer: io.StringIO):
+        self.buffer = buffer
+
+    def __enter__(self):
+        self.previous = sys.stdout
+        sys.stdout = self.buffer
+        return self.buffer
+
+    def __exit__(self, *exc_info):
+        sys.stdout = self.previous
+        return False
+
+
+def _load_code(code: str, stdout: io.StringIO) -> dict:
+    """Executes the user's file and returns its namespace. Whatever it prints
+    at module level (top-level prints, debug output in class bodies) goes to
+    `stdout`, which the caller owns - so the prints survive a load that raises
+    and can be shown alongside the setup error."""
     namespace = _fresh_namespace("solution")
-    stdout = io.StringIO()
-    previous_stdout = sys.stdout
-    sys.stdout = stdout
     try:
-        exec(compile(code, USER_FILENAME, "exec"), namespace)
+        with _Capture(stdout):
+            exec(compile(code, USER_FILENAME, "exec"), namespace)
     except BaseException:
         dismantle_namespace(namespace)
         raise
-    finally:
-        sys.stdout = previous_stdout
-    return namespace, stdout.getvalue()
+    return namespace
 
 
-def _setup_error(exc: BaseException) -> str:
+def _setup_error(exc: BaseException, stdout: str = "") -> str:
     if isinstance(exc, _MissingEntry):
-        return json.dumps({"setupError": str(exc), "errorLine": None})
-    message, line = _user_frames_traceback(exc)
-    return json.dumps({"setupError": message, "errorLine": line})
+        message, line = str(exc), None
+    else:
+        message, line = _user_frames_traceback(exc)
+    return json.dumps({"setupError": message, "errorLine": line, "stdout": stdout})
 
 
 def _error_message(exc: BaseException) -> tuple[str, int | None]:
@@ -409,22 +424,27 @@ def _error_message(exc: BaseException) -> tuple[str, int | None]:
 def run_suite(code: str, spec_json: str, tests_json: str) -> str:
     spec = json.loads(spec_json)
     tests = json.loads(tests_json)
-    # Entry-point checks are inside the try too: they may instantiate a
-    # LeetCode-style `Solution` class, whose __init__ is user code that can raise.
+    # Module-level prints (and any from a LeetCode-style Solution.__init__
+    # run by the entry-point check) are collected here, so they're shown
+    # whether loading succeeds or fails with a setup error.
+    load_stdout = io.StringIO()
     try:
-        namespace, load_stdout = _load_code(code)
+        namespace = _load_code(code, load_stdout)
     except BaseException as exc:
         _restore_builtins()
-        return _setup_error(exc)
+        return _setup_error(exc, load_stdout.getvalue())
     try:
+        # Entry-point checks may instantiate a `Solution` class, whose
+        # __init__ is user code that can raise.
         try:
-            _check_entry_points(namespace, spec)
+            with _Capture(load_stdout):
+                _check_entry_points(namespace, spec)
         except BaseException as exc:
-            return _setup_error(exc)
+            return _setup_error(exc, load_stdout.getvalue())
         results = _run_tests(namespace, spec, tests)
         if results:
             # Module-level prints ran before any test: show them on the first.
-            results[0]["stdout"] = load_stdout + results[0]["stdout"]
+            results[0]["stdout"] = load_stdout.getvalue() + results[0]["stdout"]
         return json.dumps({"results": results})
     finally:
         _restore_builtins()
@@ -470,7 +490,7 @@ def compute_expected(code: str, spec_json: str, cases_json: str) -> str:
     cases = json.loads(cases_json)
     try:
         # Module-level prints are dropped: only the answers matter here.
-        namespace, _ = _load_code(code)
+        namespace = _load_code(code, io.StringIO())
     except BaseException:
         _restore_builtins()
         raise

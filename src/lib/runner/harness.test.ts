@@ -423,6 +423,19 @@ describe('harness behavior', () => {
     expect(outcome.kind === 'results' && outcome.results.map((r) => r.stdout)).toEqual(['loading\nx = 1\n', 'x = 2\n'])
   })
 
+  it.each<[string, string, string]>([
+    ['a missing entry point', 'print("loading")\ndef g(x):\n    return x\n', 'loading\n'],
+    ['an exception while loading', 'print("before")\nraise ValueError("boom")\n', 'before\n'],
+    ['a Solution constructor that raises', 'print("top")\nclass Solution:\n    def __init__(self):\n        print("init")\n        raise RuntimeError("bad init")\n    def f(self, x):\n        return x\n', 'top\ninit\n'],
+  ])('keeps module-level prints alongside a setup error (%s)', (_label, code, stdout) => {
+    const outcome = runTests(code, 'f', 'exact', [{ args: [1], expected: 1 }])
+    expect(outcome).toMatchObject({ kind: 'setupError', stdout })
+  })
+
+  it('reports an empty stdout with a setup error when nothing was printed', () => {
+    expect(runTests('def g(x):\n    return x\n', 'f', 'exact', [{ args: [1], expected: 1 }])).toMatchObject({ kind: 'setupError', stdout: '' })
+  })
+
   it('still computes expected values when the reference prints at module level', () => {
     const expected = JSON.parse(
       pyodide.globals.get('compute_expected')('print("noise")\ndef f():\n    return 7\n', JSON.stringify({ entryPoint: 'f' }), JSON.stringify([{ args: [] }])) as string,

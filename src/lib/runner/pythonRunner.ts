@@ -32,7 +32,8 @@ export interface ScriptResult {
 export type RunOutcome =
   | { kind: 'results'; results: TestResult[]; runMs: number }
   | { kind: 'script'; result: ScriptResult }
-  | { kind: 'setupError'; message: string; errorLine: number | null }
+  // stdout: what the file printed while loading, before the error stopped it.
+  | { kind: 'setupError'; message: string; errorLine: number | null; stdout: string }
   | { kind: 'timeout'; limitMs: number }
   // Pyodide's runtime died during the run (see WorkerMessage 'crashed') -
   // the worker has already been replaced by the time this is reported.
@@ -131,7 +132,7 @@ export class PythonRunner {
     try {
       run.resolve(parsePayload(message.payload, message.runMs))
     } catch (error) {
-      run.resolve({ kind: 'setupError', message: `Could not read the result: ${String(error)}`, errorLine: null })
+      run.resolve({ kind: 'setupError', message: `Could not read the result: ${String(error)}`, errorLine: null, stdout: '' })
     }
   }
 
@@ -218,12 +219,13 @@ interface RawPayload {
   script?: ScriptResult
   setupError?: string
   errorLine?: number | null
+  stdout?: string
 }
 
 export function parsePayload(payload: string, runMs: number): RunOutcome {
   const parsed = JSON.parse(payload) as RawPayload
   if (parsed.setupError !== undefined) {
-    return { kind: 'setupError', message: parsed.setupError, errorLine: parsed.errorLine ?? null }
+    return { kind: 'setupError', message: parsed.setupError, errorLine: parsed.errorLine ?? null, stdout: parsed.stdout ?? '' }
   }
   if (parsed.script) return { kind: 'script', result: parsed.script }
   return { kind: 'results', results: parsed.results ?? [], runMs }
