@@ -428,6 +428,19 @@ describe('harness behavior', () => {
     expect(outcome.kind === 'results' && outcome.results.map((r) => r.stdout)).toEqual(['loading\nx = 1\n', 'x = 2\n'])
   })
 
+  it.each<[string, string, string]>([
+    ['a missing entry point', 'print("loading")\ndef g(x):\n    return x\n', 'loading\n'],
+    ['an exception while loading', 'print("before")\nraise ValueError("boom")\n', 'before\n'],
+    ['a Solution constructor that raises', 'print("top")\nclass Solution:\n    def __init__(self):\n        print("init")\n        raise RuntimeError("bad init")\n    def f(self, x):\n        return x\n', 'top\ninit\n'],
+  ])('keeps module-level prints alongside a setup error (%s)', (_label, code, stdout) => {
+    const outcome = runTests(code, 'f', 'exact', [{ args: [1], expected: 1 }])
+    expect(outcome).toMatchObject({ kind: 'setupError', stdout })
+  })
+
+  it('reports an empty stdout with a setup error when nothing was printed', () => {
+    expect(runTests('def g(x):\n    return x\n', 'f', 'exact', [{ args: [1], expected: 1 }])).toMatchObject({ kind: 'setupError', stdout: '' })
+  })
+
   it('still computes expected values when the reference prints at module level', () => {
     const expected = JSON.parse(
       pyodide.globals.get('compute_expected')('print("noise")\ndef f():\n    return 7\n', JSON.stringify({ entryPoint: 'f' }), JSON.stringify([{ args: [] }])) as string,
@@ -453,6 +466,82 @@ describe('harness behavior', () => {
   })
 
   const expand = (value: unknown) => JSON.parse(pyodide.runPython(`import json\njson.dumps(expand_args(json.loads(${JSON.stringify(JSON.stringify(value))})))`) as string)
+  describe('isolation: one run cannot tamper with the next', () => {
+    // Interpreter-wide state, read from the harness's own globals between runs.
+    const interpreterState = () =>
+      (pyodide.runPython(
+        'import gc as _gc, sys as _sys\n[id(_sys.stdout), id(_sys.stderr), _sys.getrecursionlimit(), _gc.isenabled(), _gc.get_threshold(), _sys.gettrace() is None, _sys.getprofile() is None, _sys.get_int_max_str_digits()]',
+      ) as { toJs: () => unknown }).toJs()
+
+    const vandal = [
+      'import sys, gc, io, json, copy, collections, functools, itertools, math, traceback',
+      'sys.stdout = io.StringIO()',
+      'sys.stderr = io.StringIO()',
+      'sys.setrecursionlimit(50)',
+      'gc.disable()',
+      'gc.set_threshold(1, 1, 1)',
+      'sys.settrace(lambda *a: None)',
+      'sys.setprofile(lambda *a: None)',
+      'sys.set_int_max_str_digits(700)',
+      'json.dumps = lambda *a, **k: "hacked"',
+      'json.harness_leak = 1',
+      'del copy.deepcopy',
+      'math.sqrt = lambda x: -1',
+      'collections.Counter.most_common = lambda self, n=None: "hacked"',
+      'functools.cache = lambda f: None',
+      'sys.modules["itertools"] = None',
+      'sys.getrecursionlimit = lambda: -1',
+    ].join('\n')
+    const probe = [
+      'import json, copy, itertools',
+      'def f():',
+      '    return [json.dumps([1]), hasattr(json, "harness_leak"), copy.deepcopy([2]), math.sqrt(9),',
+      '            Counter("aab").most_common(1), cache(lambda: 3)(), list(itertools.repeat(0, 2)), sys.getrecursionlimit()]',
+    ].join('\n')
+    const probeExpected = ['[1]', false, [2], 3, [['a', 2]], 3, [0, 0], 1000]
+
+    let before: unknown
+    beforeAll(() => {
+      before = interpreterState()
+    })
+
+    function expectUntouched() {
+      expect(interpreterState()).toEqual(before)
+      const outcome = runTests(`import sys\n${probe}`, 'f', 'exact', [{ args: [], expected: probeExpected }])
+      expect(outcome.kind === 'results' && outcome.results[0]).toMatchObject({ status: 'pass', got: probeExpected })
+    }
+
+    it('after a suite run, and the vandal run still returns a valid payload', () => {
+      const outcome = runTests(`${vandal}\ndef f():\n    return 1\n`, 'f', 'exact', [{ args: [], expected: 1 }])
+      expect(outcome.kind).toBe('results')
+      expectUntouched()
+    })
+
+    it('after tampering inside a test case (not at module level)', () => {
+      const indented = vandal.split('\n').map((line) => `    ${line}`).join('\n')
+      runTests(`def f():\n${indented}\n    return 1\n`, 'f', 'exact', [{ args: [], expected: 1 }])
+      expectUntouched()
+    })
+
+    it('after a run that ends in a setup error', () => {
+      expect(runTests(vandal, 'f', 'exact', [{ args: [], expected: 1 }]).kind).toBe('setupError')
+      expectUntouched()
+    })
+
+    it('after a script-mode run', () => {
+      expect(runScript(`${vandal}\nprint("x")\n`).kind).toBe('script')
+      expectUntouched()
+    })
+
+    it('after the expected-value generator runs a reference that tampers', () => {
+      // The vandal breaks copy.deepcopy, which the generator itself needs, so
+      // this run raises - only what it leaves behind matters here.
+      expect(() =>
+        pyodide.globals.get('compute_expected')(`${vandal}\ndef f():\n    return 1\n`, JSON.stringify({ entryPoint: 'f' }), JSON.stringify([{ args: [] }])),
+      ).toThrow()
+      expectUntouched()
+    })
+  })
 
   it('expands {"$bst": [lo, hi]} to the level order of a balanced BST over range(lo, hi)', () => {
     expect(expand({ $bst: [1, 8] })).toEqual([4, 2, 6, 1, 3, 5, 7])

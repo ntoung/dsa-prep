@@ -47,6 +47,7 @@ export function RunResults({ report, isRunning, isSaved, onSaveSolution }: RunRe
     return (
       <>
         <Verdict tone="error" text="Error" />
+        {outcome.stdout && <pre className="run-stdout">{outcome.stdout}</pre>}
         <pre className="run-traceback">{outcome.message}</pre>
       </>
     )
