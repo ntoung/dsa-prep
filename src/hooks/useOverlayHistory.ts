@@ -6,7 +6,12 @@ import { useEffect, useRef } from 'react'
 // most-recently-opened one still on the stack - so a topic opened, then a
 // problem opened within it, closes the problem first on back, matching
 // Escape's one-layer-at-a-time behavior.
-const popStack: (() => void)[] = []
+interface OverlayEntry {
+  close: () => void
+  // False while this overlay's pushState is held back - see flushHeldPushes.
+  pushed: boolean
+}
+const popStack: OverlayEntry[] = []
 // A count, not a boolean: history.back() is async, so several cleanups can
 // each queue one before any popstate arrives - two overlays closing in the
 // same render, a tab switch that unmounts one overlay while another mounts,
@@ -17,16 +22,35 @@ const popStack: (() => void)[] = []
 let pendingProgrammaticPops = 0
 let listenerInstalled = false
 
+// No overlay may pushState while one of our own history.back() calls is still
+// in flight. Chrome fixes the entry a back() lands on when back() is *called*,
+// so a push made before it lands is stranded forward of where back() ends up:
+// the new overlay is left with no entry of its own, and the next real back
+// press over-pops (out of the app, if nothing is below). That's exactly what a
+// handoff does - a Solve pattern tag jumping to a Learn topic, or closing that
+// topic to return to the still-open Solve problem, or StrictMode's remount:
+// one overlay's cleanup pops while the next one mounts and pushes. So an
+// overlay opened during that window waits, and gets its entry pushed here,
+// once the last pending popstate has landed. Event-driven, not timed.
+function flushHeldPushes() {
+  for (const entry of popStack) {
+    if (entry.pushed) continue
+    entry.pushed = true
+    history.pushState({}, '')
+  }
+}
+
 function ensureListener() {
   if (listenerInstalled) return
   listenerInstalled = true
   window.addEventListener('popstate', () => {
     if (pendingProgrammaticPops > 0) {
       pendingProgrammaticPops--
+      if (pendingProgrammaticPops === 0) flushHeldPushes()
       return
     }
     const topmost = popStack.pop()
-    topmost?.()
+    topmost?.close()
   })
 }
 
@@ -48,16 +72,21 @@ export function useOverlayHistory<T>(value: T | null, onClose: () => void): void
     if (value === null) return
     ensureListener()
     consumedRef.current = false
-    const close = () => {
-      consumedRef.current = true
-      onCloseRef.current()
+    const entry: OverlayEntry = {
+      close: () => {
+        consumedRef.current = true
+        onCloseRef.current()
+      },
+      pushed: false,
     }
-    popStack.push(close)
-    history.pushState({}, '')
+    popStack.push(entry)
+    if (pendingProgrammaticPops === 0) flushHeldPushes()
     return () => {
       if (consumedRef.current) return
-      const index = popStack.indexOf(close)
+      const index = popStack.indexOf(entry)
       if (index !== -1) popStack.splice(index, 1)
+      // Closed before its held push ever happened: there's no entry to pop.
+      if (!entry.pushed) return
       pendingProgrammaticPops++
       history.back()
     }

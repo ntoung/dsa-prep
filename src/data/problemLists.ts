@@ -1,4 +1,4 @@
-import type { Problem } from '../types'
+import type { ProblemSummary } from '../types'
 
 export interface ProblemListDef {
   id: string
@@ -94,11 +94,11 @@ export const PROBLEM_LISTS: ProblemListDef[] = [
   { id: 'blind75', name: 'Blind 75', problemIds: BLIND_75_IDS },
 ]
 
-export function isProblemInList(problem: Problem, list: ProblemListDef): boolean {
+export function isProblemInList(problem: ProblemSummary, list: ProblemListDef): boolean {
   return list.problemIds ? list.problemIds.includes(problem.id) : true
 }
 
-export function isProblemInEnabledLists(problem: Problem, enabledListIds: string[]): boolean {
+export function isProblemInEnabledLists(problem: ProblemSummary, enabledListIds: string[]): boolean {
   return enabledListIds.some((id) => {
     const list = PROBLEM_LISTS.find((l) => l.id === id)
     return list ? isProblemInList(problem, list) : false

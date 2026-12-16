@@ -1,4 +1,4 @@
-import type { PracticeMode, Problem } from '../types'
+import type { PracticeMode, ProblemSummary } from '../types'
 
 // Builds the Swipe review order for a batch of due problems.
 //
@@ -21,7 +21,7 @@ const STICKINESS: Record<Exclude<PracticeMode, 'random'>, number> = {
 // due-date urgency still matters but doesn't make the order fully rigid.
 const JITTER_WINDOW = 3
 
-function shuffle<T>(items: T[], random: () => number): T[] {
+function shuffle<T>(items: readonly T[], random: () => number): T[] {
   const result = [...items]
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1))
@@ -75,8 +75,8 @@ export function pickWeightedByWeakness(
   return categories[categories.length - 1]
 }
 
-function groupByCategory(problems: Problem[]): Map<string, Problem[]> {
-  const groups = new Map<string, Problem[]>()
+function groupByCategory(problems: readonly ProblemSummary[]): Map<string, ProblemSummary[]> {
+  const groups = new Map<string, ProblemSummary[]>()
   for (const problem of problems) {
     const bucket = groups.get(problem.category)
     if (bucket) {
@@ -89,7 +89,7 @@ function groupByCategory(problems: Problem[]): Map<string, Problem[]> {
 }
 
 export function buildPracticeQueue(
-  dueProblems: Problem[],
+  dueProblems: readonly ProblemSummary[],
   mode: PracticeMode,
   dueAtOf: (id: string) => string | undefined,
   random: () => number = Math.random,
@@ -102,7 +102,7 @@ export function buildPracticeQueue(
     return shuffle(dueProblems, random).map((p) => p.id)
   }
 
-  const byUrgency = (a: Problem, b: Problem) => {
+  const byUrgency = (a: ProblemSummary, b: ProblemSummary) => {
     const dueA = dueAtOf(a.id)
     const dueB = dueAtOf(b.id)
     return (dueA ? new Date(dueA).getTime() : 0) - (dueB ? new Date(dueB).getTime() : 0)

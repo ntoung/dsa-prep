@@ -15,6 +15,7 @@ import { useSubmissions } from './hooks/useSubmissions'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 import { SHORTCUTS } from './lib/keyboardShortcuts'
 import { getTabFromUrl, setTabInUrl } from './lib/tabRoute'
+import { changeSolveProblem, launchSolveFrom, NO_SOLVE_LAUNCH, type SolveLaunch } from './lib/solveLaunch'
 import { BottomNav } from './components/BottomNav'
 import { SwipeReview } from './components/SwipeReview'
 import { LearnView } from './components/LearnView'
@@ -36,7 +37,9 @@ function App() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   // The Solve tab's open problem - lives here (not in SolveView) so jumping
   // from a Solve pattern tag to Learn and back reopens the same problem.
-  const [solveProblemId, setSolveProblemId] = useState<string | null>(null)
+  // Also remembers the tab that launched it (Swipe's "Open in Solve") so
+  // closing the workspace returns there - see src/lib/solveLaunch.ts.
+  const [solveLaunch, setSolveLaunch] = useState<SolveLaunch>(NO_SOLVE_LAUNCH)
   // Lives here, not inside SwipeReview, so the 'g' shortcut and the header
   // button both open the same panel regardless of tab - the note itself is
   // global (independent of any problem), so its open state shouldn't be
@@ -91,6 +94,24 @@ function App() {
     setTab('learn')
   }
 
+  const openInSolve = (problemId: string) => {
+    setSolveLaunch(launchSolveFrom(tab, problemId))
+    setTab('solve')
+  }
+
+  const changeSolveProblemId = (problemId: string | null) => {
+    const { launch, returnTo } = changeSolveProblem(solveLaunch, problemId)
+    setSolveLaunch(launch)
+    if (returnTo) setTab(returnTo)
+  }
+
+  // Picking a tab by hand leaves the "Open in Solve" round trip, so a later
+  // close of that problem shouldn't yank the user back to Swipe.
+  const pickTab = (next: Tab) => {
+    if (solveLaunch.returnTab) setSolveLaunch({ ...solveLaunch, returnTab: null })
+    setTab(next)
+  }
+
   // Passed to LearnView so its closeTopic - already the single place every
   // close route (X, Escape, back button) funnels through - can hand off back
   // to the tab openTopic was called from, but only for a topic that actually
@@ -115,6 +136,7 @@ function App() {
             submissions={submissions}
             onOpenGlobalNote={() => setGlobalNoteOpen(true)}
             onOpenTopic={openTopic}
+            onOpenInSolve={openInSolve}
             session={session}
           />
         )}
@@ -140,8 +162,9 @@ function App() {
             review={review}
             notes={notes}
             solutionAnnotations={solutionAnnotations}
-            activeProblemId={solveProblemId}
-            onActiveProblemChange={setSolveProblemId}
+            activeProblemId={solveLaunch.problemId}
+            onActiveProblemChange={changeSolveProblemId}
+            closeLabel={solveLaunch.returnTab === 'swipe' ? 'Back to Swipe' : undefined}
             onOpenTopic={openTopic}
           />
         )}
@@ -160,7 +183,7 @@ function App() {
           <HelpCircle size={20} strokeWidth={2} aria-hidden="true" />
         </button>
       </div>
-      <BottomNav active={tab} onChange={setTab} />
+      <BottomNav active={tab} onChange={pickTab} />
 
       {shortcutsOpen && <KeyboardShortcutsOverlay onClose={() => setShortcutsOpen(false)} />}
       {globalNoteOpen && (

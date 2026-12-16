@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Flame, X } from 'lucide-react'
 import { ALL_PROBLEMS, PROBLEMS_BY_ID } from '../data/problems'
-import type { Problem } from '../types'
+import type { ProblemSummary } from '../types'
 import type { useReviewState } from '../hooks/useReviewState'
 import type { useSettings } from '../hooks/useSettings'
 import type { useExcludedProblems } from '../hooks/useExcludedProblems'
@@ -20,12 +20,12 @@ interface StatsViewProps {
 
 interface CategoryGroup {
   category: string
-  problems: Problem[]
+  problems: readonly ProblemSummary[]
 }
 
 function groupByCategory(): CategoryGroup[] {
   const order: string[] = []
-  const groups = new Map<string, Problem[]>()
+  const groups = new Map<string, ProblemSummary[]>()
   for (const problem of ALL_PROBLEMS) {
     let list = groups.get(problem.category)
     if (!list) {

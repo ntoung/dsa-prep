@@ -5,11 +5,16 @@
 // solutionCode must pass its own suite, or the suite (or harness) is wrong.
 import { loadPyodide, type PyodideAPI } from 'pyodide'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { PROBLEMS_BY_ID } from '../../data/problems'
+import problemsJson from '../../data/problems.json'
+import type { Problem } from '../../types'
 import harnessSource from './harness.py?raw'
 import harnessTypesSource from './harness_types.py?raw'
 import { parsePayload, type RunOutcome } from './pythonRunner'
 import { loadTestSuite, suiteSpec, TESTED_PROBLEM_IDS, type CompareMode, type SuiteSpec } from './testSuites'
+
+// The full authored data, read directly - the app's own catalog only carries
+// the light index (see src/data/problems.ts).
+const PROBLEMS_BY_ID = new Map((problemsJson as Problem[]).map((problem) => [problem.id, problem]))
 
 const PYODIDE_BOOT_TIMEOUT_MS = 60_000
 
@@ -423,6 +428,19 @@ describe('harness behavior', () => {
     expect(outcome.kind === 'results' && outcome.results.map((r) => r.stdout)).toEqual(['loading\nx = 1\n', 'x = 2\n'])
   })
 
+  it.each<[string, string, string]>([
+    ['a missing entry point', 'print("loading")\ndef g(x):\n    return x\n', 'loading\n'],
+    ['an exception while loading', 'print("before")\nraise ValueError("boom")\n', 'before\n'],
+    ['a Solution constructor that raises', 'print("top")\nclass Solution:\n    def __init__(self):\n        print("init")\n        raise RuntimeError("bad init")\n    def f(self, x):\n        return x\n', 'top\ninit\n'],
+  ])('keeps module-level prints alongside a setup error (%s)', (_label, code, stdout) => {
+    const outcome = runTests(code, 'f', 'exact', [{ args: [1], expected: 1 }])
+    expect(outcome).toMatchObject({ kind: 'setupError', stdout })
+  })
+
+  it('reports an empty stdout with a setup error when nothing was printed', () => {
+    expect(runTests('def g(x):\n    return x\n', 'f', 'exact', [{ args: [1], expected: 1 }])).toMatchObject({ kind: 'setupError', stdout: '' })
+  })
+
   it('still computes expected values when the reference prints at module level', () => {
     const expected = JSON.parse(
       pyodide.globals.get('compute_expected')('print("noise")\ndef f():\n    return 7\n', JSON.stringify({ entryPoint: 'f' }), JSON.stringify([{ args: [] }])) as string,
@@ -447,8 +465,85 @@ describe('harness behavior', () => {
     expect(outcome.kind === 'results' && outcome.results[0].status).toBe('pass')
   })
 
+  const expand = (value: unknown) => JSON.parse(pyodide.runPython(`import json\njson.dumps(expand_args(json.loads(${JSON.stringify(JSON.stringify(value))})))`) as string)
+  describe('isolation: one run cannot tamper with the next', () => {
+    // Interpreter-wide state, read from the harness's own globals between runs.
+    const interpreterState = () =>
+      (pyodide.runPython(
+        'import gc as _gc, sys as _sys\n[id(_sys.stdout), id(_sys.stderr), _sys.getrecursionlimit(), _gc.isenabled(), _gc.get_threshold(), _sys.gettrace() is None, _sys.getprofile() is None, _sys.get_int_max_str_digits()]',
+      ) as { toJs: () => unknown }).toJs()
+
+    const vandal = [
+      'import sys, gc, io, json, copy, collections, functools, itertools, math, traceback',
+      'sys.stdout = io.StringIO()',
+      'sys.stderr = io.StringIO()',
+      'sys.setrecursionlimit(50)',
+      'gc.disable()',
+      'gc.set_threshold(1, 1, 1)',
+      'sys.settrace(lambda *a: None)',
+      'sys.setprofile(lambda *a: None)',
+      'sys.set_int_max_str_digits(700)',
+      'json.dumps = lambda *a, **k: "hacked"',
+      'json.harness_leak = 1',
+      'del copy.deepcopy',
+      'math.sqrt = lambda x: -1',
+      'collections.Counter.most_common = lambda self, n=None: "hacked"',
+      'functools.cache = lambda f: None',
+      'sys.modules["itertools"] = None',
+      'sys.getrecursionlimit = lambda: -1',
+    ].join('\n')
+    const probe = [
+      'import json, copy, itertools',
+      'def f():',
+      '    return [json.dumps([1]), hasattr(json, "harness_leak"), copy.deepcopy([2]), math.sqrt(9),',
+      '            Counter("aab").most_common(1), cache(lambda: 3)(), list(itertools.repeat(0, 2)), sys.getrecursionlimit()]',
+    ].join('\n')
+    const probeExpected = ['[1]', false, [2], 3, [['a', 2]], 3, [0, 0], 1000]
+
+    let before: unknown
+    beforeAll(() => {
+      before = interpreterState()
+    })
+
+    function expectUntouched() {
+      expect(interpreterState()).toEqual(before)
+      const outcome = runTests(`import sys\n${probe}`, 'f', 'exact', [{ args: [], expected: probeExpected }])
+      expect(outcome.kind === 'results' && outcome.results[0]).toMatchObject({ status: 'pass', got: probeExpected })
+    }
+
+    it('after a suite run, and the vandal run still returns a valid payload', () => {
+      const outcome = runTests(`${vandal}\ndef f():\n    return 1\n`, 'f', 'exact', [{ args: [], expected: 1 }])
+      expect(outcome.kind).toBe('results')
+      expectUntouched()
+    })
+
+    it('after tampering inside a test case (not at module level)', () => {
+      const indented = vandal.split('\n').map((line) => `    ${line}`).join('\n')
+      runTests(`def f():\n${indented}\n    return 1\n`, 'f', 'exact', [{ args: [], expected: 1 }])
+      expectUntouched()
+    })
+
+    it('after a run that ends in a setup error', () => {
+      expect(runTests(vandal, 'f', 'exact', [{ args: [], expected: 1 }]).kind).toBe('setupError')
+      expectUntouched()
+    })
+
+    it('after a script-mode run', () => {
+      expect(runScript(`${vandal}\nprint("x")\n`).kind).toBe('script')
+      expectUntouched()
+    })
+
+    it('after the expected-value generator runs a reference that tampers', () => {
+      // The vandal breaks copy.deepcopy, which the generator itself needs, so
+      // this run raises - only what it leaves behind matters here.
+      expect(() =>
+        pyodide.globals.get('compute_expected')(`${vandal}\ndef f():\n    return 1\n`, JSON.stringify({ entryPoint: 'f' }), JSON.stringify([{ args: [] }])),
+      ).toThrow()
+      expectUntouched()
+    })
+  })
+
   it('expands {"$bst": [lo, hi]} to the level order of a balanced BST over range(lo, hi)', () => {
-    const expand = (value: unknown) => JSON.parse(pyodide.runPython(`import json\njson.dumps(expand_args(json.loads(${JSON.stringify(JSON.stringify(value))})))`) as string)
     expect(expand({ $bst: [1, 8] })).toEqual([4, 2, 6, 1, 3, 5, 7])
     expect(expand({ $bst: [0, 0] })).toEqual([])
     expect(expand({ $bst: [1, 5] })).toEqual([3, 2, 4, 1])
@@ -457,6 +552,62 @@ describe('harness behavior', () => {
       { args: [{ $bst: [0, 10_000] }, 9_999], expected: 9_998 },
     ])
     expect(big.kind === 'results' && big.results[0].status).toBe('pass')
+  })
+
+  it('swaps two values of a {"$bst"} tree, keeping its shape', () => {
+    expect(expand({ $bst: [1, 8], swap: [4, 5] })).toEqual([5, 2, 6, 1, 3, 4, 7])
+    expect(expand({ $bst: [1, 8], swap: [7, 1] })).toEqual([4, 2, 6, 7, 3, 5, 1])
+    for (const swap of [[4, 4], [4, 99]]) {
+      expect(() => expand({ $bst: [1, 8], swap })).toThrow(/swap needs two distinct values in the tree/)
+    }
+  })
+
+  it('builds large invalid BSTs that a parent/child-only check wrongly accepts', () => {
+    const localOnly = [
+      'def is_valid_bst(root):',
+      '    stack = [root] if root else []',
+      '    while stack:',
+      '        node = stack.pop()',
+      '        if node.left:',
+      '            if node.left.val >= node.val:',
+      '                return False',
+      '            stack.append(node.left)',
+      '        if node.right:',
+      '            if node.right.val <= node.val:',
+      '                return False',
+      '            stack.append(node.right)',
+      '    return True',
+    ].join('\n')
+    const spec: SuiteSpec = { entryPoint: 'is_valid_bst', argTypes: ['TreeNode'] }
+    const cases = [{ args: [{ $bst: [0, 10_000], swap: [5_000, 5_001] }], expected: false }, { args: [{ $bst: [0, 10_000], swap: [1_250, 1_251] }], expected: false }]
+    const reference = runSuite(PROBLEMS_BY_ID.get('validate-binary-search-tree')!.solutionCode, spec, cases)
+    const buggy = runSuite(localOnly, spec, cases)
+    expect(reference.kind === 'results' && reference.results.map((result) => result.status)).toEqual(['pass', 'pass'])
+    expect(buggy.kind === 'results' && buggy.results.map((result) => result.status)).toEqual(['fail', 'fail'])
+  })
+
+  it('expands {"$text": [pattern, length]} to pattern repeated and cut to exactly length characters', () => {
+    expect(expand({ $text: ['abc', 7] })).toEqual('abcabca')
+    expect(expand({ $text: ['abc', 2] })).toEqual('ab')
+    expect(expand({ $text: ['abc', 0] })).toEqual('')
+    expect(expand({ $text: ['', 0] })).toEqual('')
+    expect(expand([{ $text: ['x', 3] }, 1])).toEqual(['xxx', 1])
+    expect(expand({ $text: ['ab', 100_000] })).toHaveLength(100_000)
+    expect(() => expand({ $text: ['', 5] })).toThrow(/\$text needs a non-empty pattern/)
+    expect(() => expand({ $text: ['a', -1] })).toThrow(/\$text needs a non-empty pattern/)
+  })
+
+  it('expands {"$randtext": [alphabet, length, seed]} reproducibly', () => {
+    // Pinned: suites' expected values depend on this exact output, so a
+    // change in the generator (or Python's random) must fail loudly here.
+    expect(expand({ $randtext: ['ab', 12, 1] })).toEqual('abbaaabbaaba')
+    expect(expand({ $randtext: ['ab', 12, 1] })).toEqual(expand({ $randtext: ['ab', 12, 1] }))
+    expect(expand({ $randtext: ['ab', 12, 2] })).not.toEqual('abbaaabbaaba')
+    const long = expand({ $randtext: ['xyz', 50_000, 7] }) as string
+    expect(long).toHaveLength(50_000)
+    expect(new Set(long)).toEqual(new Set('xyz'))
+    expect(expand({ $randtext: ['', 0, 1] })).toEqual('')
+    expect(() => expand({ $randtext: ['', 3, 1] })).toThrow(/\$randtext needs a non-empty alphabet/)
   })
 
   it('runs a whole file in script mode and returns what it printed', () => {
